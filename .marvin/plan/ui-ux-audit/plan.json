@@ -5,7 +5,7 @@
   "status": "approved",
   "version": "1.0",
   "created": "2026-12-24T11:58:43.196Z",
-  "updated": "2026-12-24T12:44:50.442Z",
+  "updated": "2026-12-24T13:08:19.054Z",
   "approved_at": "2026-12-24T12:44:50.442Z",
   "requirements": [
     {
@@ -267,7 +267,9 @@
           "serves": [
             "FR-1"
           ],
-          "links": {}
+          "links": {
+            "spec": "ui-check-detectors"
+          }
         },
         {
           "id": "P1.T2",
@@ -283,7 +285,9 @@
             "FR-1",
             "NFR-3"
           ],
-          "links": {}
+          "links": {
+            "spec": "ui-check-baseline"
+          }
         },
         {
           "id": "P1.T3",
@@ -297,7 +301,9 @@
           "serves": [
             "FR-2"
           ],
-          "links": {}
+          "links": {
+            "spec": "ui-audit-register"
+          }
         },
         {
           "id": "P1.T4",
@@ -312,7 +318,9 @@
             "FR-4",
             "FR-9"
           ],
-          "links": {}
+          "links": {
+            "spec": "host-growth-probe"
+          }
         }
       ]
     },

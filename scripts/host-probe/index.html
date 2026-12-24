@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>sigil — host growth probe</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { margin: 0; font: 14px/1.5 system-ui, sans-serif; }
+      #probe { box-sizing: border-box; height: 400px; padding: 16px; border: 2px solid #6b7280; display: flex; flex-direction: column; justify-content: space-between; }
+      button { font: inherit; padding: 6px 12px; margin-right: 8px; }
+      pre { white-space: pre-wrap; user-select: all; }
+    </style>
+  </head>
+  <body>
+    <main id="probe">
+      <div>
+        <h1 style="font-size: 16px">Host growth probe</h1>
+        <button type="button" data-height="6000">Grow to 6000 px</button>
+        <button type="button" data-height="400">Back to 400 px</button>
+        <pre id="readout" aria-live="polite">Connecting…</pre>
+      </div>
+      <strong>END OF PROBE</strong>
+    </main>
+    <script type="module" src="./probe.ts"></script>
+  </body>
+</html>

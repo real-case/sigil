@@ -49,6 +49,11 @@ Key entry points:
 - Build that name with `chartLabel`/`countOf` from `src/widgets/shared/chart-label.ts`, so every widget says the same three things in the same order and gets its plurals right. A Recharts widget takes `aria-label` on the chart component itself (`<BarChart aria-label={…}>`) — Recharts forwards SVG props to the surface it renders. Do **not** reach for its `title`/`desc` props instead: they fill the `<title>`/`<desc>` elements, and because `accessibilityLayer` puts `role="application"` on that `<svg>`, a `<title>` child yields *no* accessible name (verified in the browser accessibility tree). No lint rule can see a Recharts `<svg>`, so nothing but this note will catch a widget that ships unnamed.
 - A suppression must be a single `// biome-ignore lint/<group>/<rule>: reason` line immediately above the offending line. Prose on following lines breaks the attachment and the rule fires anyway — silently, since Biome only reports *unused* suppressions.
 
+### UI check
+
+- `npm run test:ui` compares its findings with `scripts/ui-check/baseline.json`. A change that fixes a defect removes its entries in the same PR (`-- --update-baseline`); an added entry is a regression, so fix it instead of recording it.
+- A new detector ships with a seeded defect and a clean copy in `scripts/ui-check/fixtures.ts`.
+
 ### Branch & release workflow
 
 - `dev` is the default branch — branch from it and target it with every PR (features, fixes, dependabot).
@@ -66,6 +71,7 @@ npm run dev:storybook    # Storybook 10 widget catalog on :6006 (autodocs + data
 npm run typecheck    # tsc --noEmit
 npm run lint         # biome lint (correctness/suspicious/performance only — see below)
 npm run lint:fix     # same, applying the safe fixes
+npm run test:ui      # every sandbox preset in Chromium: cut/overlapping text, height, tab stops, contrast, axe (once: npx playwright install chromium)
 npm run build        # bundle widgets + compile server
 npm run build:storybook  # static catalog to storybook-static/ (gitignored)
 ```
