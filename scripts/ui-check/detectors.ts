@@ -45,6 +45,7 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
   const OVERLAP_TOLERANCE = 1;
   /** A shortened label narrower than this shows an ellipsis and at most a letter. */
   const MIN_STEM_EM = 1.5;
+  const MIN_STEM_CHARS = 3;
 
   type Point = { x: number; y: number };
   type Rgba = [number, number, number, number];
@@ -178,10 +179,14 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
     const scope = label.el.closest(".sigil-root") ?? document.body;
     const stem = label.text.replace(/\s*(…|\.\.\.)$/, "");
     const byScript = stem !== label.text;
+    // One or two letters match almost any string, and tell a reader nothing.
+    if (byScript && stem.length < MIN_STEM_CHARS) return false;
     const holdsIt = (s: string | null | undefined): boolean => {
-      const at = s?.indexOf(stem) ?? -1;
-      if (!s || at < 0) return false;
-      return !byScript || /^[^….]/.test(s.slice(at + stem.length).trimStart());
+      for (let at = s?.indexOf(stem) ?? -1; s && at >= 0; at = s.indexOf(stem, at + 1)) {
+        const startsWord = at === 0 || !/[\p{L}\p{N}]/u.test(s[at - 1]!);
+        if (startsWord && (!byScript || /^[^….]/.test(s.slice(at + stem.length).trimStart()))) return true;
+      }
+      return false;
     };
     const shownInFull = labels.some(
       (l) =>
@@ -192,7 +197,7 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
     );
     return (
       shownInFull ||
-      [...scope.querySelectorAll("[aria-label], [title], svg title")].some(
+      [...scope.querySelectorAll("[aria-label]:not(svg), [title], svg title")].some(
         (e) =>
           holdsIt(e.getAttribute("aria-label")) ||
           holdsIt(e.getAttribute("title")) ||
@@ -359,7 +364,7 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
     if (height > budget) report("height", unit, `${Math.round(height)} px, budget ${budget}`);
     if (isDashboard) continue;
     const stops = [...unit.querySelectorAll<HTMLElement | SVGElement>("a[href], button, input, select, textarea, [tabindex]")].filter(
-      (e) => e.tabIndex >= 0 && !e.matches(":disabled") && !e.closest("th") && !isHidden(e),
+      (e) => e.tabIndex >= 0 && !e.matches(":disabled") && !e.closest("th") && e.checkVisibility() && !isHidden(e),
     );
     if (stops.length > MAX_TAB_STOPS) {
       report("tab-stops", unit, `${stops.length} tab stops, budget ${MAX_TAB_STOPS}`);
@@ -399,44 +404,81 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
     }) as [number, number, number];
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
-  /** What lies under a point: page and element backgrounds, then earlier shapes. */
-  const backdrop = (text: SVGTextElement, at: Point): Rgba => {
-    let color: Rgba = [255, 255, 255, 1];
+  /** Colours a paint can have: one, or every stop of a gradient. */
+  const paints = (value: string): Rgba[] => {
+    const id = value.match(/^url\("?#([^")]+)"?\)/)?.[1];
+    const stops = id ? [...(document.getElementById(id)?.querySelectorAll("stop") ?? [])] : [];
+    if (stops.length > 0) {
+      return stops.flatMap((stop) => {
+        const c = parseColor(styleOf(stop).stopColor);
+        return c ? [[c[0], c[1], c[2], c[3] * Number(styleOf(stop).stopOpacity)] as Rgba] : [];
+      });
+    }
+    const color = parseColor(value);
+    return color ? [color] : [];
+  };
+  /**
+   * What lies under a point: page and element backgrounds, then earlier shapes.
+   * More than one answer when a gradient is involved.
+   */
+  const backdrops = (text: Element, at: Point): Rgba[] => {
+    let colors: Rgba[] = [[255, 255, 255, 1]];
+    const paint = (top: Rgba[], alpha: number) => {
+      if (top.length === 0) return;
+      const mixed = colors.flatMap((under) => top.map((t) => over(t, alpha, under)));
+      colors = [...new Map(mixed.map((c) => [c.map(Math.round).join(), c])).values()];
+    };
     for (const el of chain(text).reverse()) {
-      const bg = el instanceof SVGElement && el.tagName !== "svg" ? null : parseColor(styleOf(el).backgroundColor);
-      if (bg) color = over(bg, 1, color);
+      if (el instanceof SVGElement && el.tagName !== "svg") continue;
+      paint(paints(styleOf(el).backgroundColor), 1);
+      const image = styleOf(el).backgroundImage;
+      if (image.includes("gradient(")) {
+        paint((image.match(/(?:rgba?|oklch|oklab|color)\([^()]*\)/g) ?? []).flatMap(paints), 1);
+      }
     }
     const svg = chain(text).filter((e) => e.tagName === "svg").pop();
     for (const shape of svg?.querySelectorAll<SVGGeometryElement>("rect, path, circle, ellipse, polygon") ?? []) {
       if (!(shape.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
       if (shape.closest("defs, clipPath, mask, pattern")) continue;
-      const fill = parseColor(styleOf(shape).fill);
       const matrix = shape.getScreenCTM();
-      if (!fill || !matrix || styleOf(shape).visibility !== "visible") continue;
+      if (!matrix || styleOf(shape).visibility !== "visible") continue;
       if (!shape.isPointInFill(new DOMPoint(at.x, at.y).matrixTransform(matrix.inverse()))) continue;
-      color = over(fill, Number(styleOf(shape).fillOpacity) * opacityOf(shape), color);
+      paint(paints(styleOf(shape).fill), Number(styleOf(shape).fillOpacity) * opacityOf(shape));
     }
-    return color;
+    return colors;
   };
+  /** The lowest contrast of a text element, or null when it is high enough. */
+  const tooLow = (el: Element, ink: string, inkOpacity: number, at: Point): string | null => {
+    const style = styleOf(el);
+    const ratios = backdrops(el, at).flatMap((under) =>
+      paints(ink).map((color) => {
+        const shown = over(color, inkOpacity * opacityOf(el), under);
+        const [hi, lo] = [luminance(shown), luminance(under)].sort((a, b) => b - a) as [number, number];
+        return (hi + 0.05) / (lo + 0.05);
+      }),
+    );
+    const size = Number.parseFloat(style.fontSize);
+    const isLarge = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+    const ratio = Math.min(...ratios);
+    return ratio < (isLarge ? 3 : 4.5) ? `${ratio.toFixed(2)}:1` : null;
+  };
+  const middle = (quad: Point[]): Point => ({
+    x: quad.reduce((sum, p) => sum + p.x, 0) / 4,
+    y: quad.reduce((sum, p) => sum + p.y, 0) / 4,
+  });
 
   for (const { el, text, isSvg, quads } of labels) {
     if (!isSvg) continue;
-    const style = styleOf(el);
-    const fill = parseColor(style.fill);
-    const quad = quads[0]!;
-    if (!fill) continue;
-    const at = {
-      x: quad.reduce((s, p) => s + p.x, 0) / 4,
-      y: quad.reduce((s, p) => s + p.y, 0) / 4,
-    };
-    const under = backdrop(el as SVGTextElement, at);
-    const ink = over(fill, Number(style.fillOpacity) * opacityOf(el), under);
-    const [hi, lo] = [luminance(ink), luminance(under)].sort((a, b) => b - a) as [number, number];
-    const ratio = (hi + 0.05) / (lo + 0.05);
-    const size = Number.parseFloat(style.fontSize);
-    const isLarge = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
-    if (ratio < (isLarge ? 3 : 4.5)) {
-      report("svg-contrast", el, `“${text}” ${ratio.toFixed(2)}:1`);
+    // A <tspan> may have a fill of its own.
+    const owners = [el, ...el.querySelectorAll("tspan")].filter((e) =>
+      [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()),
+    );
+    for (const owner of owners) {
+      const low = tooLow(owner, styleOf(owner).fill, Number(styleOf(owner).fillOpacity), middle(quads[0]!));
+      if (low) {
+        report("svg-contrast", el, `“${text}” ${low}`);
+        break;
+      }
     }
   }
 
@@ -445,7 +487,19 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
   const { axe } = globalThis as unknown as {
     axe: { run(context: Document, options: object): Promise<AxeResults> };
   };
-  const { violations } = await axe.run(document, { runOnly: AXE_TAGS, resultTypes: ["violations"] });
+  const { violations, incomplete } = await axe.run(document, {
+    runOnly: AXE_TAGS,
+    resultTypes: ["violations", "incomplete"],
+  });
+  // Where axe gives up (a gradient behind the text, a symbol, a partly covered
+  // element), measure instead of letting the text pass unseen.
+  for (const node of incomplete.find((r) => r.id === "color-contrast")?.nodes ?? []) {
+    const el = document.querySelector(String(node.target[0]));
+    const label = labels.find((l) => l.el === el);
+    if (!label || label.isSvg) continue;
+    const low = tooLow(label.el, styleOf(label.el).color, 1, middle(label.quads[0]!));
+    if (low) report("contrast", label.el, `“${label.text}” ${low}`);
+  }
   for (const { id, help, nodes } of violations) {
     for (const node of nodes) {
       const el = document.querySelector(String(node.target[0])) ?? document.documentElement;

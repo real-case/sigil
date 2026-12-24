@@ -78,7 +78,7 @@ export const FIXTURES: Fixture[] = [
     name: "Seven tab stops",
     rule: "tab-stops",
     seeded: buttons(7),
-    clean: buttons(6),
+    clean: `${buttons(6)}<div style="display:none">${buttons(3)}</div>`,
   },
   {
     name: "Low-contrast HTML text",
@@ -93,6 +93,43 @@ export const FIXTURES: Fixture[] = [
     rule: "svg-contrast",
     seeded: svg(`<rect x="0" y="0" width="120" height="60" fill="oklch(70% 0.12 250)"/><text x="10" y="34" fill="#fff" style="color:#111">Label</text>`),
     clean: svg(`<rect x="0" y="0" width="120" height="60" fill="oklch(45% 0.16 250)"/><text x="10" y="34" fill="#fff" style="color:#111">Label</text>`),
+  },
+  {
+    name: "Low contrast on a gradient mark",
+    rule: "svg-contrast",
+    seeded: svg(`<defs><linearGradient id="g"><stop stop-color="#111"/><stop offset="1" stop-color="#333"/></linearGradient></defs><rect width="120" height="60" fill="url(#g)"/><text x="10" y="34" fill="#111">Label</text>`),
+    clean: svg(`<defs><linearGradient id="g"><stop stop-color="#eee"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="120" height="60" fill="url(#g)"/><text x="10" y="34" fill="#111">Label</text>`),
+  },
+  {
+    name: "Low-contrast part of an SVG label",
+    rule: "svg-contrast",
+    seeded: svg(`<text x="10" y="34" fill="#111">Total <tspan fill="#ccc">42</tspan></text>`),
+    clean: svg(`<text x="10" y="34" fill="#111">Total <tspan fill="#444">42</tspan></text>`),
+  },
+  {
+    // axe does not decide either of these two.
+    name: "Low-contrast HTML text on a gradient",
+    rule: "contrast",
+    seeded: `<p style="color:#ccc;background:linear-gradient(#fff,#eee)">Muted caption</p>`,
+    clean: `<p style="color:#444;background:linear-gradient(#fff,#eee)">Muted caption</p>`,
+  },
+  {
+    name: "Low-contrast symbol",
+    rule: "contrast",
+    seeded: `<span style="color:#ccc">▲</span>`,
+    clean: `<span style="color:#444">▲</span>`,
+  },
+  {
+    name: "Label shortened to a letter",
+    rule: "shortened-text",
+    seeded: svg(`<g role="button" tabindex="0" aria-label="Infrastructure: 42"><text x="10" y="34" fill="#111">I…</text></g>`),
+    clean: svg(`<g role="button" tabindex="0" aria-label="Infrastructure: 42"><text x="10" y="34" fill="#111">Infr…</text></g>`),
+  },
+  {
+    name: "Shortened label that only resembles another word",
+    rule: "shortened-text",
+    seeded: svg(`<g role="button" tabindex="0" aria-label="Reinfrastructure: 42"><text x="10" y="34" fill="#111">infra…</text></g>`),
+    clean: svg(`<g role="button" tabindex="0" aria-label="All infrastructure: 42"><text x="10" y="34" fill="#111">infra…</text></g>`),
   },
   {
     name: "Label shortened in JavaScript",

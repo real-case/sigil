@@ -19,6 +19,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { build } from "vite";
+import { WIDGETS } from "../../src/registry.js";
 import { WIDGET_ENTRIES } from "../../src/widgets/sandbox/datasets/index.js";
 import { compare, serialize, toEntries, type BaselineEntry, type State } from "./baseline.js";
 import { detect, type Finding } from "./detectors.js";
@@ -37,10 +38,30 @@ interface StateResult {
   failure?: string;
 }
 
+/**
+ * Error cards each preset shows on purpose. A widget that crashes inside a
+ * dashboard tile is caught by its boundary and raises no page error, so any
+ * other error card fails the state.
+ */
+const EXPECTED_ERRORS: Record<string, number> = { "dashboard-degraded": 3 };
+
+/** How many widgets a preset draws: a dashboard and each of its tiles, otherwise one. */
+function expectedWidgets({ widget, preset }: State): number {
+  const payload = WIDGET_ENTRIES.find((e) => e.key === widget)?.datasets.find((d) => d.id === preset)
+    ?.payload as { tiles?: unknown[] } | undefined;
+  if (widget !== "dashboard") return 1;
+  return 1 + (payload?.tiles?.length ?? 0) - (EXPECTED_ERRORS[preset] ?? 0);
+}
+
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 async function newContext(browser: Browser): Promise<BrowserContext> {
-  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const context = await browser.newContext({
+    reducedMotion: "reduce",
+    // Some widgets still format with the browser's locale.
+    locale: "en-US",
+    timezoneId: "UTC",
+  });
   // esbuild wraps named functions in `__name`, which a serialised one still calls.
   await context.addInitScript("globalThis.__name = (fn) => fn;");
   return context;
@@ -100,6 +121,17 @@ async function checkState(page: Page, url: string, state: State): Promise<StateR
       .catch(() => undefined);
     if (errors.length > 0) return { state, findings: [], failure: errors.join("; ") };
     if (ready !== "true") return { state, findings: [], failure: ready ? "preset not found" : "not ready" };
+    // A widget that renders nothing has no findings either.
+    const shown = await page.evaluate(() => ({
+      widgets: document.querySelectorAll(".sigil-root").length,
+      errors: [...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent),
+    }));
+    if (shown.errors.length !== (EXPECTED_ERRORS[preset] ?? 0)) {
+      return { state, findings: [], failure: `${shown.errors.length} error cards: ${shown.errors.join("; ")}` };
+    }
+    if (shown.widgets !== expectedWidgets(state)) {
+      return { state, findings: [], failure: `${shown.widgets} widgets drawn, expected ${expectedWidgets(state)}` };
+    }
     return { state, findings: await inspect(page, widget === "dashboard") };
   } finally {
     page.off("pageerror", onError);
@@ -129,6 +161,10 @@ async function checkPresets(
   widget: string | undefined,
   updateBaseline: boolean,
 ): Promise<boolean> {
+  const unchecked = WIDGETS.filter((w) => !WIDGET_ENTRIES.some((e) => e.key === w.name && e.datasets.length > 0));
+  if (unchecked.length > 0) {
+    throw new Error(`No sandbox preset for ${unchecked.map((w) => w.name).join(", ")}: add it to WIDGET_ENTRIES`);
+  }
   const entries = WIDGET_ENTRIES.filter((e) => widget === undefined || e.key === widget);
   if (entries.length === 0) {
     throw new Error(`Unknown widget "${widget}". Expected one of: ${WIDGET_ENTRIES.map((e) => e.key).join(", ")}`);
