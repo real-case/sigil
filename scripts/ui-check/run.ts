@@ -185,7 +185,11 @@ const { values } = parseArgs({
     "update-baseline": { type: "boolean", default: false },
   },
 });
-const browser = await chromium.launch();
+// Hinting rounds glyph widths by the machine's font settings, which moves text a
+// pixel or two between a laptop and CI: enough to change what overlaps.
+const browser = await chromium.launch({
+  args: ["--font-render-hinting=none", "--enable-font-subpixel-positioning"],
+});
 try {
   const ok = values.fixtures
     ? await checkFixtures(browser)

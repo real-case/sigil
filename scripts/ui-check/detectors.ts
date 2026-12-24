@@ -43,6 +43,8 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
   /** Line boxes carry leading above and below the glyphs. */
   const LEADING_SHARE = 0.17;
   const OVERLAP_TOLERANCE = 1;
+  /** A shortened label narrower than this shows an ellipsis and at most a letter. */
+  const MIN_STEM_EM = 1.5;
 
   type Point = { x: number; y: number };
   type Rgba = [number, number, number, number];
@@ -213,18 +215,35 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
     return best;
   }
 
-  /** Text is hidden behind a scrollbar's edge, but a scroll brings it back. */
-  const reachable = new Map<Label, Point[][]>();
+  /** The part of a quad inside a box; a tilted one is kept whole while its middle is inside. */
+  const clipTo = (quad: Point[], r: { left: number; top: number; right: number; bottom: number }): Point[] => {
+    const box = bounds(quad);
+    const tilted = quad[0]!.y !== quad[1]!.y;
+    const left = Math.max(box.left, r.left);
+    const right = Math.min(box.right, r.right);
+    const top = Math.max(box.top, r.top);
+    const bottom = Math.min(box.bottom, r.bottom);
+    if (tilted) {
+      const cx = (box.left + box.right) / 2;
+      const cy = (box.top + box.bottom) / 2;
+      return cx > r.left && cx < r.right && cy > r.top && cy < r.bottom ? quad : [];
+    }
+    return right > left && bottom > top ? rectQuad({ left, top, right, bottom }) : [];
+  };
+
+  /** What is on screen of each label: a clipped or scrolled-away part cannot collide. */
+  const onScreen = new Map<Label, Point[][]>();
 
   for (const label of labels) {
-    const slackY = Number.parseFloat(styleOf(label.el).fontSize) * LEADING_SHARE + CUT_TOLERANCE;
+    const fontSize = Number.parseFloat(styleOf(label.el).fontSize);
+    const slackY = fontSize * LEADING_SHARE + CUT_TOLERANCE;
     let ellipsis = /(…|\.\.\.)$/.test(label.text);
     let cut = "";
     const inView: Point[][] = [];
 
     for (const quad of label.quads) {
       const box = bounds(quad);
-      let visible = true;
+      let shown = quad;
       if (label.isSvg) {
         const mark = markUnder(label, box);
         if (mark && (box.left < mark.left - CUT_TOLERANCE || box.right > mark.right + CUT_TOLERANCE)) {
@@ -249,23 +268,26 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
         const outX = box.left < r.left - CUT_TOLERANCE || box.right > r.right + CUT_TOLERANCE;
         const outY = box.top < r.top - slackY || box.bottom > r.bottom + slackY;
         if ((outX && scrolls(style.overflowX)) || (outY && scrolls(style.overflowY))) {
-          const cx = (box.left + box.right) / 2;
-          const cy = (box.top + box.bottom) / 2;
-          visible = cx > r.left && cx < r.right && cy > r.top && cy < r.bottom;
+          shown = clipTo(quad, r);
           break;
         }
         if (outX && style.textOverflow === "ellipsis") {
-          ellipsis = true;
+          shown = clipTo(quad, r);
+          // Room for the ellipsis alone, or not even that: nothing to read.
+          if (Math.min(box.right, r.right) - Math.max(box.left, r.left) < MIN_STEM_EM * fontSize) {
+            cut = "has no room at all";
+          } else ellipsis = true;
           break;
         }
         if ((outX && (isPage || clips(style.overflowX))) || (outY && clips(style.overflowY))) {
           cut = `runs outside ${isPage ? "the page" : describe(el)}`;
+          shown = clipTo(quad, r);
           break;
         }
       }
-      if (visible) inView.push(quad);
+      if (shown.length > 0) inView.push(shown);
     }
-    reachable.set(label, inView);
+    onScreen.set(label, inView);
     if (cut) report(label.isSvg ? "svg-cut-text" : "cut-text", label.el, `“${label.text}” ${cut}`);
     if (ellipsis && !fullTextReachable(label)) {
       report("shortened-text", label.el, `“${label.text}” has no full version nearby`);
@@ -303,7 +325,7 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
 
   const placed = labels
     .flatMap((label) =>
-      (reachable.get(label) ?? []).map((quad) => {
+      (onScreen.get(label) ?? []).map((quad) => {
         const trimmed = glyphs(quad);
         return { label, quad: trimmed, box: bounds(trimmed) };
       }),

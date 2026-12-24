@@ -31,6 +31,12 @@ export const FIXTURES: Fixture[] = [
     clean: `<div style="white-space:nowrap;overflow-x:auto" tabindex="0">${"Quarterly revenue ".repeat(12)}</div>`,
   },
   {
+    name: "Label squeezed to nothing",
+    rule: "cut-text",
+    seeded: `<div title="Infrastructure" style="width:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Infrastructure</div>`,
+    clean: `<div title="Infrastructure" style="width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Infrastructure</div>`,
+  },
+  {
     name: "SVG text wider than its mark",
     rule: "svg-cut-text",
     seeded: svg(`<g><rect x="10" y="10" width="50" height="40" fill="#fff"/><text x="14" y="34" fill="#111">Infrastructure</text></g>`),
@@ -54,6 +60,13 @@ export const FIXTURES: Fixture[] = [
     rule: "overlap",
     seeded: svg(`<text x="40" y="100" transform="rotate(-45 40 100)" fill="#111">January</text><text x="46" y="100" transform="rotate(-45 46 100)" fill="#111">February</text>`),
     clean: svg(`<text x="40" y="100" transform="rotate(-45 40 100)" fill="#111">January</text><text x="70" y="100" transform="rotate(-45 70 100)" fill="#111">February</text>`),
+  },
+  {
+    // An ellipsis ends the first label before the second one starts.
+    name: "HTML labels in one row",
+    rule: "overlap",
+    seeded: `<div style="display:flex;width:90px"><span style="width:50px;flex:none;white-space:nowrap">Infrastructure</span><span>42.5K</span></div>`,
+    clean: `<div style="display:flex;width:90px"><span title="Infrastructure" style="width:50px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Infrastructure</span><span>42.5K</span></div>`,
   },
   {
     name: "Height over budget",
