@@ -2,7 +2,7 @@
 
 | Status | Version | Updated |
 |---|---|---|
-| draft | 0.5 | 2026-12-24 |
+| approved | 1.0 | 2026-12-24 |
 
 Progress is not tracked here. Run `/marvin:plan-status ui-ux-audit`: it derives progress from the
 board and the spec corpus.
@@ -85,11 +85,11 @@ owner chose the scope "audit and fixes".
 
 | # | Decision | Alternatives rejected | Why | Challenge |
 |---|---|---|---|---|
-| D0 | Order: automated check, shared fixes, per-widget fixes, manual audit | Full audit first; one widget at a time | Known defects repeat in shared code, and the check gives the first half of the audit | not challenged: reversible while a draft. Picked by the coordinator, not the owner; see A1 |
+| D0 | Order: automated check, shared fixes, per-widget fixes, manual audit | Full audit first; one widget at a time | Known defects repeat in shared code, and the check gives the first half of the audit | not challenged: reversible while a draft. Proposed by the planner, approved by the owner; see A1 |
 | D1 | Playwright and axe over a bare sandbox route, asserting geometry, with a baseline | Storybook runner (one preset has no story); Vitest browser mode; pixel comparison; manual only | Names the defect, covers every preset, no noise from rendering differences | holds if: JavaScript-side shortening has its own rule, SVG contrast has its own detector, a spike proves the time budget. All three are in P1.T1 |
 | D2 | Long content opens as a first portion with "Show all N"; no payload field | Inner scroll; pagination; `maxRows` field | Hidden content is counted, no wheel trap in a chat, no public contract | holds if: drawn rows, panels and cards are covered (P5.T1 to P5.T6), the portion follows a height budget (P3.T1), hosts accept growth (P1.T4) |
 | D3 | A defect that repeats is fixed in `src/widgets/shared/`; each widget owns its width, ticks and collisions | Fix each widget alone; replace the Recharts axes and legends | Eight copies of a truncate function already exist | holds if: the helper takes pixels (P4.T1), widget work is planned (P4.T2 to P4.T7), every consumer is re-checked (the check runs on all) |
-| D4 | No change to widgets, shared UI or schemas until #77 to #80 are in `dev`; tooling starts now | Wait for everything; stack on #80; fix on `dev` and port | Tooling does not overlap the stack; fixes do | reconsider → switched from "nothing starts" to this wording; owner confirms at approval |
+| D4 | No change to widgets, shared UI or schemas until #77 to #80 are in `dev`; tooling starts now | Wait for everything; stack on #80; fix on `dev` and port | Tooling does not overlap the stack; fixes do | reconsider → switched from "nothing starts" to this wording; approved with the plan, 2026-12-24 |
 | D5 | Height budget 720 px (900 px at 320 px wide); six tab stops | The 300-500 px of the design brief | In vertical charts plot and header take about 420 px, which leaves room for five legend rows; horizontal bars get lower plot caps in P5.T6 | not challenged: a constant, easy to change; see A3 |
 | D7 | A collapsed PNG shows the visible items and an "n of N" line; every widget with a growing height is bounded, info-card and stat-panel included. Faceted line charts have no Copy PNG and gain none | Export all items; accept silent loss; exclude the card widgets | The image matches the screen and does not mislead; one rule has no exceptions to remember | not challenged: reversible; see A9 |
 | D6 | Fixed `en-US` formatting | Browser locale | Interface text is English, and shared captures read the same everywhere | not challenged: reversible; see A4 |
@@ -98,15 +98,15 @@ owner chose the scope "audit and fixes".
 
 | # | Assumption | Status | How verified / who confirmed |
 |---|---|---|---|
-| A1 | The order in D0 suits the owner | unconfirmed | owner confirms at plan approval |
-| A2 | Bar: WCAG 2.2 AA, 320 to 768 px, both themes; no restyling | unconfirmed | told to the owner on 2026-12-24, no answer; confirmed at approval |
-| A3 | The limits in D5 suit the owner | unconfirmed | owner confirms at approval |
-| A4 | `en-US` for every widget suits the owner | unconfirmed | owner confirms at approval |
+| A1 | The order in D0 suits the owner | confirmed (by owner) | plan approval, 2026-12-24 |
+| A2 | Bar: WCAG 2.2 AA, 320 to 768 px, both themes; no restyling | confirmed (by owner) | plan approval, 2026-12-24 |
+| A3 | The limits in D5 suit the owner | confirmed (by owner) | plan approval, 2026-12-24 |
+| A4 | `en-US` for every widget suits the owner | confirmed (by owner) | plan approval, 2026-12-24 |
 | A5 | Hosts let a widget grow after load | unconfirmed | P1.T4 validates before P3.T1 |
-| A9 | D7 suits the owner | unconfirmed | owner confirms at approval |
+| A9 | D7 suits the owner | confirmed (by owner) | plan approval, 2026-12-24 |
 | A6 | The full matrix fits 5 minutes | unconfirmed | P1.T1 measures, P1.T2 proves. The scout sweep took 233 s for 354 states with fixed waits and screenshots. Measured again in P2.T3 with the largest presets and in P6.T3 with every pass |
 | A7 | The stack merges into `dev` without conflict | verified on 2026-12-24 | `git merge-tree origin/dev <#80 head>` is clean; whether `verify` passes is unknown |
-| A8 | The owner can run Claude Desktop, Claude web, VS Code, VoiceOver and a phone | unconfirmed | owner confirms at approval |
+| A8 | The owner can run Claude Desktop, Claude web, VS Code, VoiceOver and a phone | confirmed (by owner) | plan approval, 2026-12-24 |
 
 ### 0.9 Open questions
 
@@ -800,6 +800,7 @@ A register finding is a table row: id, widget, severity, evidence, status, pull 
 | 0.3 | 2026-12-24 | Phases regrouped to seven; six review blockers and ten warnings addressed | Plan critic, pass 1 |
 | 0.4 | 2026-12-24 | Phases regrouped to eight; second-pass blockers and warnings addressed | Plan critic, pass 2 |
 | 0.5 | 2026-12-24 | Last blocker and warnings of the third review pass addressed | Plan critic, pass 3 |
+| 1.0 | 2026-12-24 | Approved by the owner | — |
 
 ## 11. Scout observations
 

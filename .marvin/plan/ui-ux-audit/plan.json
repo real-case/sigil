@@ -2,10 +2,11 @@
   "v": 1,
   "slug": "ui-ux-audit",
   "title": "UI/UX audit of the Sigil widgets",
-  "status": "draft",
-  "version": "0.5",
+  "status": "approved",
+  "version": "1.0",
   "created": "2026-12-24T11:58:43.196Z",
-  "updated": "2026-12-24T12:38:25.161Z",
+  "updated": "2026-12-24T12:44:50.442Z",
+  "approved_at": "2026-12-24T12:44:50.442Z",
   "requirements": [
     {
       "id": "FR-1",
@@ -872,6 +873,13 @@
       "date": "2026-12-24",
       "change": "Last blocker and warnings of the third review pass addressed",
       "reason": "Plan critic, pass 3",
+      "significant": false
+    },
+    {
+      "version": "1.0",
+      "date": "2026-12-24",
+      "change": "Plan approved",
+      "reason": "user approval",
       "significant": false
     }
   ]

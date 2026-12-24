@@ -1,0 +1,886 @@
+{
+  "v": 1,
+  "slug": "ui-ux-audit",
+  "title": "UI/UX audit of the Sigil widgets",
+  "status": "approved",
+  "version": "1.0",
+  "created": "2026-12-24T11:58:43.196Z",
+  "updated": "2026-12-24T12:44:50.442Z",
+  "approved_at": "2026-12-24T12:44:50.442Z",
+  "requirements": [
+    {
+      "id": "FR-1",
+      "text": "An automated UI check renders every sandbox preset at 320, 480 and 768 px in both themes and reports cut text, overlapping labels, height and tab-stop excess, contrast failures and axe A/AA violations",
+      "priority": "must"
+    },
+    {
+      "id": "FR-2",
+      "text": "One findings register covers all registered widgets and the shared states (loading, empty, error, tooltip, drill-down menu); each finding has a severity, evidence and a status",
+      "priority": "must"
+    },
+    {
+      "id": "FR-3",
+      "text": "From 320 px up, a value is never cut, labels do not overlap, and a shortened label ends in an ellipsis with its full text reachable",
+      "priority": "must"
+    },
+    {
+      "id": "FR-4",
+      "text": "A widget with many items opens within the height budget, says how many items are hidden, and shows them on request",
+      "priority": "must"
+    },
+    {
+      "id": "FR-5",
+      "text": "Every action works from the keyboard, and the result of every action is announced to assistive technology",
+      "priority": "must"
+    },
+    {
+      "id": "FR-6",
+      "text": "Text meets WCAG 2.2 AA contrast on every surface it sits on, including dashboard tiles and SVG labels",
+      "priority": "must"
+    },
+    {
+      "id": "FR-7",
+      "text": "A standalone widget takes at most six tab stops, not counting table column headers, however many items it has",
+      "priority": "should"
+    },
+    {
+      "id": "FR-8",
+      "text": "Numbers and dates follow one locale rule in every widget",
+      "priority": "should"
+    },
+    {
+      "id": "FR-9",
+      "text": "The widgets are audited by hand in real hosts, with a screen reader and with touch, and the results enter the register",
+      "priority": "must"
+    },
+    {
+      "id": "FR-10",
+      "text": "Every critical and major finding is fixed, or declined by the owner with a reason",
+      "priority": "must"
+    },
+    {
+      "id": "FR-11",
+      "text": "The UI rules the fixes follow are written down, and TESTING.md matches the registered widgets",
+      "priority": "should"
+    },
+    {
+      "id": "NFR-1",
+      "text": "Every payload valid before this work stays valid and keeps its meaning",
+      "priority": "must"
+    },
+    {
+      "id": "NFR-2",
+      "text": "Collapsing never removes data from Copy CSV, and a PNG of a collapsed chart says how many of its items it shows",
+      "priority": "must"
+    },
+    {
+      "id": "NFR-3",
+      "text": "The CI check takes at most 5 minutes",
+      "priority": "should"
+    },
+    {
+      "id": "NFR-4",
+      "text": "Palette, typography and overall look stay as they are except where a contrast or legibility finding requires a change",
+      "priority": "must"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC-1",
+      "title": "Detectors catch seeded defects",
+      "covers": [
+        "FR-1"
+      ]
+    },
+    {
+      "id": "AC-2",
+      "title": "Full matrix with a stable baseline",
+      "covers": [
+        "FR-1"
+      ]
+    },
+    {
+      "id": "AC-3",
+      "title": "CI time budget",
+      "covers": [
+        "NFR-3"
+      ]
+    },
+    {
+      "id": "AC-4",
+      "title": "Complete register",
+      "covers": [
+        "FR-2"
+      ]
+    },
+    {
+      "id": "AC-5",
+      "title": "Nothing cut, nothing overlapping",
+      "covers": [
+        "FR-3"
+      ]
+    },
+    {
+      "id": "AC-6",
+      "title": "Shortened labels stay readable",
+      "covers": [
+        "FR-3"
+      ]
+    },
+    {
+      "id": "AC-7",
+      "title": "Opening height within budget",
+      "covers": [
+        "FR-4"
+      ]
+    },
+    {
+      "id": "AC-8",
+      "title": "Show all and show less",
+      "covers": [
+        "FR-4",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "AC-9",
+      "title": "Table works from the keyboard",
+      "covers": [
+        "FR-5"
+      ]
+    },
+    {
+      "id": "AC-10",
+      "title": "Action results are announced",
+      "covers": [
+        "FR-5"
+      ]
+    },
+    {
+      "id": "AC-11",
+      "title": "Contrast on every surface",
+      "covers": [
+        "FR-6"
+      ]
+    },
+    {
+      "id": "AC-12",
+      "title": "Few tab stops",
+      "covers": [
+        "FR-7"
+      ]
+    },
+    {
+      "id": "AC-13",
+      "title": "One locale rule",
+      "covers": [
+        "FR-8"
+      ]
+    },
+    {
+      "id": "AC-14",
+      "title": "Host growth behaviour is known",
+      "covers": [
+        "FR-4",
+        "FR-9"
+      ]
+    },
+    {
+      "id": "AC-15",
+      "title": "Manual audit recorded",
+      "covers": [
+        "FR-9"
+      ]
+    },
+    {
+      "id": "AC-16",
+      "title": "No open critical or major finding",
+      "covers": [
+        "FR-10"
+      ]
+    },
+    {
+      "id": "AC-17",
+      "title": "Rules and checklist are current",
+      "covers": [
+        "FR-11"
+      ]
+    },
+    {
+      "id": "AC-18",
+      "title": "Payloads keep working",
+      "covers": [
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "AC-19",
+      "title": "Look unchanged",
+      "covers": [
+        "NFR-4"
+      ]
+    },
+    {
+      "id": "AC-20",
+      "title": "PNG says what it leaves out",
+      "covers": [
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "AC-21",
+      "title": "The check sees the largest payloads",
+      "covers": [
+        "FR-1",
+        "FR-4"
+      ]
+    },
+    {
+      "id": "AC-22",
+      "title": "The gate blocks regressions",
+      "covers": [
+        "FR-1"
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "id": "P1",
+      "name": "Check and baseline",
+      "goal": "The UI check runs over every preset in `dev`, its findings are in one register, and host growth is known. Touches tooling, documents and new development-only files, so it starts from `dev` at once.",
+      "exit": [
+        "AC-1",
+        "AC-2",
+        "AC-3",
+        "AC-4",
+        "AC-14"
+      ],
+      "rollback": "Revert the pull requests. Nothing shipped changes; the CI job is not required.",
+      "tasks": [
+        {
+          "id": "P1.T1",
+          "title": "Bare preset route and proven detectors",
+          "depends_on": [],
+          "delivers": [
+            "AC-1"
+          ],
+          "serves": [
+            "FR-1"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P1.T2",
+          "title": "Full matrix, baseline and CI job",
+          "depends_on": [
+            "P1.T1"
+          ],
+          "delivers": [
+            "AC-2",
+            "AC-3"
+          ],
+          "serves": [
+            "FR-1",
+            "NFR-3"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P1.T3",
+          "title": "Findings register",
+          "depends_on": [
+            "P1.T2"
+          ],
+          "delivers": [
+            "AC-4"
+          ],
+          "serves": [
+            "FR-2"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P1.T4",
+          "title": "Host growth probe",
+          "depends_on": [
+            "P1.T3"
+          ],
+          "delivers": [
+            "AC-14"
+          ],
+          "serves": [
+            "FR-4",
+            "FR-9"
+          ],
+          "links": {}
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Safety net on the merged stack",
+      "goal": "On the full widget set, the check is green against a fresh baseline, covers the largest payloads, and payload compatibility is pinned. Entry condition: the stack #77 to #80 is in `dev` (see section 7).",
+      "exit": [
+        "AC-18",
+        "AC-21"
+      ],
+      "rollback": "Revert the pull requests; only tests, sandbox data and documents change.",
+      "tasks": [
+        {
+          "id": "P2.T1",
+          "title": "Baseline and register for all 15 widgets",
+          "depends_on": [
+            "P1.T3"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-1",
+            "FR-2"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P2.T2",
+          "title": "Simulated host in the check",
+          "depends_on": [
+            "P2.T1"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-1",
+            "FR-5"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P2.T3",
+          "title": "Largest-payload presets",
+          "depends_on": [
+            "P2.T2"
+          ],
+          "delivers": [
+            "AC-21"
+          ],
+          "serves": [
+            "FR-1",
+            "FR-4"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P2.T4",
+          "title": "Payload compatibility pin",
+          "depends_on": [
+            "P2.T2",
+            "P2.T3"
+          ],
+          "delivers": [
+            "AC-18"
+          ],
+          "serves": [
+            "NFR-1"
+          ],
+          "links": {}
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "Shared fixes",
+      "goal": "The defects that repeat across widgets are gone: legends and tables open bounded, results are announced, the table works from the keyboard, contrast holds on every surface, numbers read the same everywhere.",
+      "exit": [
+        "AC-8",
+        "AC-9",
+        "AC-10",
+        "AC-11",
+        "AC-13"
+      ],
+      "rollback": "Each task is one pull request and reverts alone; the helper's consumers revert before the helper.",
+      "tasks": [
+        {
+          "id": "P3.T1",
+          "title": "Bounded legend with one tab stop",
+          "depends_on": [
+            "P1.T4",
+            "P2.T4"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-4",
+            "FR-7",
+            "NFR-2"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P3.T2",
+          "title": "Bounded table rows",
+          "depends_on": [
+            "P3.T1"
+          ],
+          "delivers": [
+            "AC-8"
+          ],
+          "serves": [
+            "FR-4",
+            "NFR-2"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P3.T3",
+          "title": "Keyboard sorting and scrolling in the table",
+          "depends_on": [
+            "P2.T4"
+          ],
+          "delivers": [
+            "AC-9"
+          ],
+          "serves": [
+            "FR-5"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P3.T4",
+          "title": "Announced results",
+          "depends_on": [
+            "P3.T2",
+            "P3.T3"
+          ],
+          "delivers": [
+            "AC-10"
+          ],
+          "serves": [
+            "FR-5"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P3.T5",
+          "title": "Contrast on sunken surfaces and SVG labels",
+          "depends_on": [
+            "P2.T4"
+          ],
+          "delivers": [
+            "AC-11"
+          ],
+          "serves": [
+            "FR-6"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P3.T6",
+          "title": "One locale rule",
+          "depends_on": [
+            "P2.T4"
+          ],
+          "delivers": [
+            "AC-13"
+          ],
+          "serves": [
+            "FR-8"
+          ],
+          "links": {}
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "Readable labels per widget",
+      "goal": "Every value and label can be read from 320 px up.",
+      "exit": [
+        "AC-5",
+        "AC-6"
+      ],
+      "rollback": "Each task is one pull request and reverts alone.",
+      "tasks": [
+        {
+          "id": "P4.T1",
+          "title": "Pixel-based label fitting on bar and treemap",
+          "depends_on": [
+            "P2.T4"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-3"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P4.T2",
+          "title": "Axis and value labels in Recharts widgets",
+          "depends_on": [
+            "P4.T1"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-3"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P4.T3",
+          "title": "Funnel at narrow widths",
+          "depends_on": [
+            "P4.T1"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-3"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P4.T4",
+          "title": "Heatmap column headers",
+          "depends_on": [
+            "P4.T1"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-3"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P4.T5",
+          "title": "Timeline marker labels",
+          "depends_on": [
+            "P4.T1"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-3"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P4.T6",
+          "title": "Stat cards in narrow tiles",
+          "depends_on": [
+            "P4.T1"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-3"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P4.T7",
+          "title": "Full text of shortened labels",
+          "depends_on": [
+            "P3.T1",
+            "P4.T2",
+            "P4.T3",
+            "P4.T4",
+            "P4.T5",
+            "P4.T6"
+          ],
+          "delivers": [
+            "AC-5",
+            "AC-6"
+          ],
+          "serves": [
+            "FR-3"
+          ],
+          "links": {}
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "name": "Bounded height",
+      "goal": "Every widget opens within the budget at its largest payload.",
+      "exit": [
+        "AC-7",
+        "AC-20"
+      ],
+      "rollback": "Each task is one pull request and reverts alone.",
+      "tasks": [
+        {
+          "id": "P5.T1",
+          "title": "Bounded funnel stages",
+          "depends_on": [
+            "P3.T2",
+            "P4.T7"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-4",
+            "NFR-2"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P5.T2",
+          "title": "Bounded heatmap rows",
+          "depends_on": [
+            "P5.T1"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-4",
+            "NFR-2"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P5.T3",
+          "title": "Bounded timeline lanes",
+          "depends_on": [
+            "P5.T1"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-4",
+            "NFR-2"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P5.T4",
+          "title": "Bounded panels",
+          "depends_on": [
+            "P5.T2",
+            "P5.T3"
+          ],
+          "delivers": [
+            "AC-20"
+          ],
+          "serves": [
+            "FR-4",
+            "NFR-2"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P5.T5",
+          "title": "Bounded cards",
+          "depends_on": [
+            "P4.T6",
+            "P3.T2"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-4"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P5.T6",
+          "title": "Horizontal bar height",
+          "depends_on": [
+            "P5.T4",
+            "P5.T5"
+          ],
+          "delivers": [
+            "AC-7"
+          ],
+          "serves": [
+            "FR-3",
+            "FR-4"
+          ],
+          "links": {}
+        }
+      ]
+    },
+    {
+      "id": "P6",
+      "name": "Required gate",
+      "goal": "The baseline is empty and the check blocks regressions.",
+      "exit": [
+        "AC-12",
+        "AC-22"
+      ],
+      "rollback": "The gate returns to non-required first; then each pull request reverts alone.",
+      "tasks": [
+        {
+          "id": "P6.T1",
+          "title": "Tab-stop limit",
+          "depends_on": [
+            "P5.T6",
+            "P3.T4"
+          ],
+          "delivers": [
+            "AC-12"
+          ],
+          "serves": [
+            "FR-7"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P6.T2",
+          "title": "Remaining axe findings and empty baseline",
+          "depends_on": [
+            "P6.T1",
+            "P3.T6",
+            "P3.T5"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-1",
+            "FR-5"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P6.T3",
+          "title": "Required gate",
+          "depends_on": [
+            "P6.T2"
+          ],
+          "delivers": [
+            "AC-22"
+          ],
+          "serves": [
+            "FR-1"
+          ],
+          "links": {}
+        }
+      ]
+    },
+    {
+      "id": "P7",
+      "name": "Manual audit",
+      "goal": "What a machine cannot judge is audited on the corrected widgets, and every result is in the register.",
+      "exit": [
+        "AC-15"
+      ],
+      "rollback": "Documentation only; revert the pull requests.",
+      "tasks": [
+        {
+          "id": "P7.T1",
+          "title": "Audit shared states, menu and touch",
+          "depends_on": [
+            "P6.T3"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-2",
+            "FR-9"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P7.T2",
+          "title": "Audit in real hosts with a screen reader",
+          "depends_on": [
+            "P6.T3"
+          ],
+          "delivers": [
+            "AC-15"
+          ],
+          "serves": [
+            "FR-9"
+          ],
+          "links": {}
+        }
+      ]
+    },
+    {
+      "id": "P8",
+      "name": "Close-out",
+      "goal": "No critical or major finding is open, and the rules are written down for the next widget.",
+      "exit": [
+        "AC-16",
+        "AC-17",
+        "AC-19"
+      ],
+      "rollback": "Revert the last pull request; the fixes of earlier phases stay.",
+      "tasks": [
+        {
+          "id": "P8.T1",
+          "title": "Triage and plan the remaining fixes",
+          "depends_on": [
+            "P7.T1",
+            "P7.T2"
+          ],
+          "delivers": [],
+          "serves": [
+            "FR-10"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P8.T2",
+          "title": "UI rules and manual checklist",
+          "depends_on": [
+            "P6.T3"
+          ],
+          "delivers": [
+            "AC-17"
+          ],
+          "serves": [
+            "FR-11"
+          ],
+          "links": {}
+        },
+        {
+          "id": "P8.T3",
+          "title": "Closing gate",
+          "depends_on": [
+            "P8.T1",
+            "P8.T2"
+          ],
+          "delivers": [
+            "AC-16",
+            "AC-19"
+          ],
+          "serves": [
+            "FR-10",
+            "NFR-4"
+          ],
+          "links": {}
+        }
+      ]
+    }
+  ],
+  "changelog": [
+    {
+      "version": "0.1",
+      "date": "2026-12-24",
+      "change": "Plan started",
+      "reason": "init",
+      "significant": false
+    },
+    {
+      "version": "0.2",
+      "date": "2026-12-24",
+      "change": "First full graph",
+      "reason": "Step 5: plan written",
+      "significant": true
+    },
+    {
+      "version": "0.3",
+      "date": "2026-12-24",
+      "change": "Phases regrouped to seven; six review blockers and ten warnings addressed",
+      "reason": "Plan critic, pass 1",
+      "significant": true
+    },
+    {
+      "version": "0.4",
+      "date": "2026-12-24",
+      "change": "Phases regrouped to eight; second-pass blockers and warnings addressed",
+      "reason": "Plan critic, pass 2",
+      "significant": true
+    },
+    {
+      "version": "0.5",
+      "date": "2026-12-24",
+      "change": "Last blocker and warnings of the third review pass addressed",
+      "reason": "Plan critic, pass 3",
+      "significant": false
+    },
+    {
+      "version": "1.0",
+      "date": "2026-12-24",
+      "change": "Plan approved",
+      "reason": "user approval",
+      "significant": false
+    }
+  ]
+}
