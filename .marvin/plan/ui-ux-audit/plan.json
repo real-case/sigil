@@ -5,7 +5,7 @@
   "status": "approved",
   "version": "1.0",
   "created": "2026-12-24T11:58:43.196Z",
-  "updated": "2026-12-24T12:58:27.454Z",
+  "updated": "2026-12-24T13:01:24.077Z",
   "approved_at": "2026-12-24T12:44:50.442Z",
   "requirements": [
     {
@@ -285,7 +285,9 @@
             "FR-1",
             "NFR-3"
           ],
-          "links": {}
+          "links": {
+            "spec": "ui-check-baseline"
+          }
         },
         {
           "id": "P1.T3",

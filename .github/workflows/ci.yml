@@ -32,3 +32,23 @@ jobs:
       # hard failure under CI=true, so this ordering is pinned by the suite.
       - run: npm run build
       - run: npm test
+
+  # Layout, contrast and accessibility of every sandbox preset in a browser.
+  # Separate from `verify` and not a required check: it has to prove itself
+  # stable first (see .marvin/plan/ui-ux-audit/plan.md, P6.T3).
+  ui-check:
+    name: ui-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:ui -- --fixtures
+      - run: npm run test:ui

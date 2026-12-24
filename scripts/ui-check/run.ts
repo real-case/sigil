@@ -1,14 +1,17 @@
 /**
- * `npm run test:ui` — renders sandbox presets in Chromium, one per page load,
- * and reports what a unit test cannot see: cut or overlapping text, height,
- * tab stops, contrast and axe violations.
+ * `npm run test:ui` — renders every sandbox preset in Chromium, one per page
+ * load, and reports what a unit test cannot see: cut or overlapping text,
+ * height, tab stops, contrast and axe violations. Known defects are listed in
+ * `baseline.json`; anything else fails the run.
  *
- *   npm run test:ui                 the six densest presets, all widths and themes
- *   npm run test:ui -- --fixtures   prove every detector on a seeded defect
+ *   npm run test:ui                         every preset, width and theme
+ *   npm run test:ui -- --widget bar-chart   one widget
+ *   npm run test:ui -- --update-baseline    rewrite the baseline from this run
+ *   npm run test:ui -- --fixtures           prove every detector on a seeded defect
  *
  * Needs Chromium once: `npx playwright install chromium`.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { cpus } from "node:os";
 import { resolve } from "node:path";
@@ -17,31 +20,16 @@ import { parseArgs } from "node:util";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { build } from "vite";
 import { WIDGET_ENTRIES } from "../../src/widgets/sandbox/datasets/index.js";
+import { compare, serialize, toEntries, type BaselineEntry, type State } from "./baseline.js";
 import { detect, type Finding } from "./detectors.js";
 import { FIXTURES, fixturePage } from "./fixtures.js";
 
 const ROOT = resolve(import.meta.dirname, "../..");
+const BASELINE_FILE = resolve(import.meta.dirname, "baseline.json");
 const OUT_DIR = resolve(ROOT, ".cache/ui-check");
 const WIDTHS = [320, 480, 768] as const;
 const THEMES = ["light", "dark"] as const;
 const READY_TIMEOUT_MS = 10_000;
-const DENSE_PRESETS = [
-  "bar-large-vertical",
-  "table-large",
-  "heatmap-large",
-  "sankey-large",
-  "map-large",
-  "dashboard-overview",
-];
-/** The whole matrix has to fit NFR-3's five minutes; the plan's figure is 118 presets. */
-const PLANNED_STATES = 118 * WIDTHS.length * THEMES.length;
-
-interface State {
-  widget: string;
-  preset: string;
-  width: (typeof WIDTHS)[number];
-  theme: (typeof THEMES)[number];
-}
 interface StateResult {
   state: State;
   findings: Finding[];
@@ -118,26 +106,11 @@ async function checkState(page: Page, url: string, state: State): Promise<StateR
   }
 }
 
-async function checkPresets(browser: Browser, url: string, presets: string[]): Promise<boolean> {
-  const queue: State[] = WIDGET_ENTRIES.flatMap((entry) =>
-    entry.datasets
-      .filter((d) => presets.includes(d.id))
-      .flatMap((d) =>
-        WIDTHS.flatMap((width) =>
-          THEMES.map((theme) => ({ widget: entry.key, preset: d.id, width, theme })),
-        ),
-      ),
-  );
-  const total = queue.length;
-  if (total !== presets.length * WIDTHS.length * THEMES.length) {
-    throw new Error(`Expected every one of ${presets.join(", ")} in WIDGET_ENTRIES`);
-  }
-
-  const started = performance.now();
+async function runStates(browser: Browser, url: string, states: readonly State[]): Promise<StateResult[]> {
+  const queue = [...states];
   const results: StateResult[] = [];
-  const workers = Math.min(4, Math.max(1, cpus().length));
   await Promise.all(
-    Array.from({ length: workers }, async () => {
+    Array.from({ length: Math.min(4, cpus().length) }, async () => {
       const context = await newContext(browser);
       const page = await context.newPage();
       for (let state = queue.shift(); state; state = queue.shift()) {
@@ -146,37 +119,77 @@ async function checkPresets(browser: Browser, url: string, presets: string[]): P
       await context.close();
     }),
   );
-  const perState = (performance.now() - started) / total;
-
-  const name = (s: State) => `${s.widget} ${s.preset} ${s.width} ${s.theme}`;
-  results.sort((a, b) => name(a.state).localeCompare(name(b.state)));
-  for (const { state, findings, failure } of results) {
-    console.log(`\n${name(state)}${failure ? ` — FAILED: ${failure}` : ""}`);
-    const groups = new Map<string, Finding[]>();
-    for (const f of findings) {
-      const key = `${f.rule}  ${f.element}`;
-      groups.set(key, [...(groups.get(key) ?? []), f]);
-    }
-    for (const [key, group] of groups) {
-      console.log(`  ${key} ×${group.length}  e.g. ${group[0]!.detail}`);
-    }
-  }
-  const failed = results.filter((r) => r.failure).length;
-  console.log(
-    `\n${total} states, ${results.reduce((n, r) => n + r.findings.length, 0)} findings, ${failed} failed; ` +
-      `${Math.round(perState)} ms per state with ${workers} pages, ` +
-      `so ${PLANNED_STATES} states project to ${Math.round((perState * PLANNED_STATES) / 1000)} s`,
-  );
-  return failed === 0;
+  return results;
 }
 
-const { values } = parseArgs({ options: { fixtures: { type: "boolean", default: false } } });
-const url = values.fixtures ? "" : await buildSandbox();
+const nameOf = (s: State) => `${s.widget} ${s.preset} ${s.width} ${s.theme}`;
+
+async function checkPresets(
+  browser: Browser,
+  widget: string | undefined,
+  updateBaseline: boolean,
+): Promise<boolean> {
+  const entries = WIDGET_ENTRIES.filter((e) => widget === undefined || e.key === widget);
+  if (entries.length === 0) {
+    throw new Error(`Unknown widget "${widget}". Expected one of: ${WIDGET_ENTRIES.map((e) => e.key).join(", ")}`);
+  }
+  const states = entries.flatMap((entry) =>
+    entry.datasets.flatMap((d) =>
+      WIDTHS.flatMap((width) =>
+        THEMES.map((theme) => ({ widget: entry.key, preset: d.id, width, theme, host: "none" })),
+      ),
+    ),
+  );
+
+  const url = await buildSandbox();
+  const started = performance.now();
+  const results = await runStates(browser, url, states);
+  const seconds = Math.round((performance.now() - started) / 1000);
+
+  const failures = results.filter((r) => r.failure !== undefined);
+  for (const { state, failure } of failures) console.log(`FAILED  ${nameOf(state)}: ${failure}`);
+
+  const known = JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as BaselineEntry[];
+  const inRun = (e: BaselineEntry) => widget === undefined || e.widget === widget;
+  const current = results.flatMap((r) => toEntries(r.state, r.findings));
+  console.log(`${results.length} states in ${seconds} s, ${current.length} findings, ${failures.length} failed`);
+  // A state that never rendered has no findings, which is not the same as clean.
+  if (failures.length > 0) return false;
+
+  if (updateBaseline) {
+    writeFileSync(BASELINE_FILE, serialize([...known.filter((e) => !inRun(e)), ...current]));
+    console.log("Baseline rewritten.");
+    return true;
+  }
+
+  const { added, stale, fewer } = compare(known.filter(inRun), current);
+  const print = (title: string, list: readonly BaselineEntry[]) => {
+    if (list.length > 0) console.log(`\n${title}`);
+    for (const e of list) {
+      const seen = results
+        .find((r) => nameOf(r.state) === nameOf(e))
+        ?.findings.find((f) => f.rule === e.rule && f.element === e.element);
+      console.log(`  ${nameOf(e)}  ${e.rule}  ${e.element} ×${e.count}${seen ? `  e.g. ${seen.detail}` : ""}`);
+    }
+  };
+  print("New findings, or known ones that occur more often:", added);
+  print("Fixed, but still in the baseline (run with --update-baseline):", stale);
+  print("Known findings that occur less often (not a failure):", fewer);
+  return added.length === 0 && stale.length === 0;
+}
+
+const { values } = parseArgs({
+  options: {
+    fixtures: { type: "boolean", default: false },
+    widget: { type: "string" },
+    "update-baseline": { type: "boolean", default: false },
+  },
+});
 const browser = await chromium.launch();
 try {
   const ok = values.fixtures
     ? await checkFixtures(browser)
-    : await checkPresets(browser, url, DENSE_PRESETS);
+    : await checkPresets(browser, values.widget, values["update-baseline"]);
   if (!ok) process.exitCode = 1;
 } finally {
   await browser.close();
