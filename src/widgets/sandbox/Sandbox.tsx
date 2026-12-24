@@ -1,33 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { setForcedTheme, type ThemeName } from "../shared/theme.js";
-import { createFollowUp, FollowUpProvider, type FollowUpHost } from "../shared/follow-up.js";
+import { createFollowUp, FollowUpProvider } from "../shared/follow-up.js";
 import { WIDGET_ENTRIES, type WidgetKey } from "./datasets/index.js";
-
-interface HostLogEntry {
-  kind: "message" | "context";
-  text: string;
-}
-
-/**
- * A stand-in host that declares `message` and `updateModelContext` and records
- * what the widget sends, so drill-down can be tried without Claude. The 600 ms
- * delay keeps a message "in flight" long enough to see that a second pick is
- * dropped.
- */
-function fakeHost(log: (entry: HostLogEntry) => void): FollowUpHost {
-  return {
-    getHostCapabilities: () => ({ message: {}, updateModelContext: {} }),
-    sendMessage: async ({ content }) => {
-      log({ kind: "message", text: content.map((c) => c.text).join("\n") });
-      await new Promise((r) => setTimeout(r, 600));
-      return {};
-    },
-    updateModelContext: async ({ content }) => {
-      log({ kind: "context", text: content.map((c) => c.text).join("\n") });
-      return {};
-    },
-  };
-}
+import { fakeHost, type HostLogEntry } from "./fake-host.js";
 
 const VIEWPORT_PRESETS = [
   { id: "320", label: "320 — mobile", width: 320 },
@@ -84,7 +59,7 @@ export function Sandbox() {
   const followUp = useMemo(
     () =>
       hostMessage
-        ? createFollowUp(fakeHost((entry) => setHostLog((prev) => [entry, ...prev].slice(0, 8))))
+        ? createFollowUp(fakeHost("accept", (entry) => setHostLog((prev) => [entry, ...prev].slice(0, 8))))
         : null,
     [hostMessage],
   );

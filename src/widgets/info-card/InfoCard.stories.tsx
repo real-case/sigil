@@ -22,3 +22,4 @@ export const Comparison: Story = { args: { payload: payloadById(infoCardDatasets
 export const Narrative: Story = { args: { payload: payloadById(infoCardDatasets, "info-card-narrative") } };
 export const EdgeOffScale: Story = { args: { payload: payloadById(infoCardDatasets, "info-card-off-scale") } };
 export const EdgeGaugeOffScale: Story = { args: { payload: payloadById(infoCardDatasets, "info-card-gauge-off-scale") } };
+export const Largest: Story = { args: { payload: payloadById(infoCardDatasets, "info-card-max") } };

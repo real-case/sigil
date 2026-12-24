@@ -11,7 +11,7 @@ The single list of UI and UX defects in the Sigil widgets, with a severity, evid
 - **Status.** `open`; `fixed`, with a link to the pull request; or `declined`, with the owner's reason.
 - A pull request that fixes a finding removes its baseline entries and sets the status here. A new baseline entry needs a finding here first.
 
-Limits the check applies: 720 px high (900 px when the widget is narrower than 480 px), six tab stops outside table headers, contrast 4.5:1 (3:1 for large text), widths 320, 480 and 768 px, both themes, Chromium.
+Limits the check applies: 720 px high (900 px when the widget is narrower than 480 px), six tab stops outside table headers, contrast 4.5:1 (3:1 for large text), widths 320, 480 and 768 px, both themes, Chromium. The axe rules and the contrast of HTML text run at 320 px. Tab stops are also counted with a host that takes questions, at 480 px.
 
 ## Widgets
 
@@ -25,20 +25,22 @@ Limits the check applies: 720 px high (900 px when the widget is narrower than 4
 | BAR-4 | minor | The first tilted category label starts outside the chart and loses its first letters. | `bar-edge-labels` at 320 and 480 px | `svg-cut-text .recharts-text` | open | |
 | BAR-5 | major | Long names are shortened on the axis and in the legend at once, so the full name is nowhere on screen or in a title. | `bar-edge-labels` at 320 px | `shortened-text .recharts-text`, `shortened-text .sigil-leg-name` | open | |
 | BAR-6 | minor | Two category names of a waterfall are shortened on the tilted axis and the full name is nowhere on screen. | `bar-waterfall-pnl` at every width | `shortened-text .recharts-text` | open | |
+| BAR-7 | major | A horizontal chart with several series has a fixed height, so 60 category names are printed over each other. | `bar-max-horizontal-series` at every width | `overlap .recharts-text` | open | |
+| BAR-8 | minor | A category name of a horizontal waterfall touches the value label of a negative step. | `bar-max-waterfall` at 320 px | `overlap .recharts-text × .recharts-layer text` | open | |
 
 ### line-chart
 
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
 | LINE-1 | major | Every legend row is a tab stop, nine for a multi-series chart. | `line-multi-series` | `tab-stops .sigil-root` | open | |
-| LINE-2 | critical | Facets are stacked in one column on a narrow frame, 1,236 px for a preset with a handful of them. | `line-facets` at 320 and 480 px | `height .sigil-root` | open | |
+| LINE-2 | critical | Facets are stacked in one column on a narrow frame, 2,352 px for 12 of them, and 1,202 px at 768 px. | `line-max-facets`, `line-facets` | `height .sigil-root` | open | |
 
 ### pie-chart
 
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
-| PIE-1 | minor | The legend takes most pie presets slightly over the height budget, and to 1,178 px with `maxSegments` raised. | `pie-max-segments-raised`, `pie-medium` | `height .sigil-root` | open | |
-| PIE-2 | major | Every legend row is a tab stop, up to 16. | `pie-max-segments-raised` | `tab-stops .sigil-root` | open | |
+| PIE-1 | critical | The legend takes most pie presets slightly over the height budget, and to 3,420 px for 50 of them. | `pie-max`, `pie-max-segments-raised` | `height .sigil-root` | open | |
+| PIE-2 | major | Every legend row is a tab stop, up to 54. | `pie-max` | `tab-stops .sigil-root` | open | |
 | PIE-3 | major | The name in the centre of the ring and the legend are shortened at once, so the full name cannot be read. | `pie-edge-labels` at 320 px | `shortened-text .recharts-surface text`, `shortened-text .sigil-leg-name` | open | |
 
 ### table
@@ -68,15 +70,17 @@ Limits the check applies: 720 px high (900 px when the widget is narrower than 4
 |---|---|---|---|---|---|---|
 | HEAT-1 | major | Column headers are never thinned out: 24 or 31 of them overlap below 768 px. | `heatmap-medium`, `heatmap-large` at 320 px | `overlap .sigil-canvas text` | open | |
 | HEAT-2 | major | Tilted column headers run past the top or right edge of the chart, at every width. | `heatmap-edge-labels` | `svg-cut-text .sigil-canvas text` | open | |
-| HEAT-3 | minor | The preset for the diverging scale has no Storybook story, so the catalog misses it. | `heatmap-diverging`; `src/widgets/heatmap/Heatmap.stories.tsx` | — | open | |
+| HEAT-3 | minor | The preset for the diverging scale has no Storybook story, so the catalog misses it. | `heatmap-diverging`; `src/widgets/heatmap/Heatmap.stories.tsx` | — | fixed | The pull request of phase 2, tasks P2.T2 to P2.T4 |
 | HEAT-4 | minor | Month names of the calendar run into each other when a month starts in the first weeks shown. | `heatmap-calendar-year` at 320 and 480 px | `overlap .sigil-canvas text` | open | |
-| HEAT-5 | minor | One mid-scale cohort cell has 4.03:1 contrast in the dark theme. | `heatmap-cohort-nrr` | `svg-contrast .sigil-canvas text` | open | |
+| HEAT-5 | minor | Values on mid-scale cohort cells have 4.0:1 to 4.4:1 contrast. | `heatmap-cohort-nrr`, `heatmap-max-cohorts` | `svg-contrast .sigil-canvas text` | open | |
+| HEAT-6 | critical | Every row, cohort and calendar year is drawn: 1,827 px for 200 rows, whose names overlap at every width, 1,547 px for 60 cohorts and 1,531 px for ten years. | `heatmap-max-rows`, `heatmap-max-cohorts`, `heatmap-max-years` | `height .sigil-root` | open | |
 
 ### stat-panel
 
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
 | STAT-1 | critical | At 320 px the edge of a card cuts through its value or its status badge, so a wrong number can be read. | `stat-medium`, `stat-rich`, `stat-edge-labels` | `cut-text .sigil-stat-card span` | open | |
+| STAT-2 | critical | All cards are drawn at once: 60 of them are 7,416 px high at 320 px. | `stat-max` | `height .sigil-root` | open | |
 
 ### sankey
 
@@ -112,16 +116,22 @@ No finding from the check at any width or theme. The manual audit has not been d
 | FUN-1 | critical | The right edge cuts the share of the first stage and the drop-off text: at 320 px "37.1% continued · −30.3K" reads "37.1% continued · −30.", so a wrong number can be read. | `funnel-small` at 320 px, `funnel-edge-labels` at 480 px | `svg-cut-text .sigil-canvas text`, `svg-cut-text .sigil-mark text` | open | |
 | FUN-2 | major | The drop-off labels above vertical bars run into their neighbours. | `funnel-medium-vertical` at 320 px | `overlap .sigil-mark text` | open | |
 | FUN-3 | minor | The caption under the headline figure shortens both stage names, and the rows do the same. | `funnel-edge-labels` at every width | `shortened-text .sigil-kpi-caption` | open | |
+| FUN-4 | major | 20 stages are 1,271 px high at 320 px and 1,208 px at 768 px. | `funnel-max` | `height .sigil-root` | open | |
 
 ### info-card
 
-No finding from the check at any width or theme. The manual audit has not been done.
+| Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
+|---|---|---|---|---|---|---|
+| INFO-1 | critical | 20 bullets are 1,850 px high at 320 px and 1,816 px at 768 px. | `info-card-max` | `height .sigil-root` | open | |
 
 ### distribution
 
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
 | DIST-1 | major | The "median" label is drawn on top of a bar with no halo: 1.93:1. | `distribution-minimal` in both themes | `svg-contrast .sigil-canvas text` | open | |
+| DIST-2 | major | 12 histograms are 1,314 px high at 320 px and 1,266 px at 768 px. | `distribution-max-histogram` | `height .sigil-root` | open | |
+
+A box plot of 12 groups, the most the schema allows, fits the budget at every width (`distribution-max-box`).
 
 ### timeline
 
@@ -130,6 +140,7 @@ No finding from the check at any width or theme. The manual audit has not been d
 | TIME-1 | major | "Now" and the label of a nearby marker are printed over each other. | `timeline-gantt`, `timeline-state` at 320 and 480 px | `overlap .sigil-canvas text` | open | |
 | TIME-2 | minor | "Now" is cut at the right edge when the current time is near the end of the scale. | `timeline-edge` at 320 px | `svg-cut-text .sigil-canvas text` | open | |
 | TIME-3 | minor | Interval names are 4.44:1 on the default blue in the light theme, just under the limit. | `timeline-minimal` | `svg-contrast .sigil-mark text` | open | |
+| TIME-4 | critical | 60 lanes are 1,983 px high at 320 px and 1,934 px at 768 px. | `timeline-max` | `height .sigil-root` | open | |
 
 ## Shared states
 

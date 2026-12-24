@@ -30,9 +30,11 @@ export interface Finding {
 export interface DetectOptions {
   /** A dashboard is judged tile by tile: its own height is their sum. */
   isDashboard: boolean;
+  /** axe is the slowest detector. Without it, `contrast` and `axe/*` report nothing. */
+  withAxe: boolean;
 }
 
-export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]> {
+export async function detect({ isDashboard, withAxe }: DetectOptions): Promise<Finding[]> {
   const HEIGHT_BUDGET = 720;
   const HEIGHT_BUDGET_NARROW = 900;
   const NARROW_BELOW = 480;
@@ -492,6 +494,7 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
 
   // ----- axe ----------------------------------------------------------------
 
+  if (!withAxe) return findings;
   const { axe } = globalThis as unknown as {
     axe: { run(context: Document, options: object): Promise<AxeResults> };
   };

@@ -24,3 +24,4 @@ export const ComparePrevious: Story = { args: { payload: payloadById(lineDataset
 export const ReferenceAnnotations: Story = { args: { payload: payloadById(lineDatasets, "line-reference-annotations") } };
 export const SmallMultiples: Story = { args: { payload: payloadById(lineDatasets, "line-facets") } };
 export const DashPatterns: Story = { args: { payload: payloadById(lineDatasets, "line-patterns") } };
+export const LargestSmallMultiples: Story = { args: { payload: payloadById(lineDatasets, "line-max-facets") } };

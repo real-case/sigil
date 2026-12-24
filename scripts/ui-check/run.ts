@@ -30,7 +30,15 @@ const BASELINE_FILE = resolve(import.meta.dirname, "baseline.json");
 const OUT_DIR = resolve(ROOT, ".cache/ui-check");
 const WIDTHS = [320, 480, 768] as const;
 const THEMES = ["light", "dark"] as const;
+/**
+ * axe takes about a third of a run and its rules depend little on width. It runs
+ * at the narrowest one, where wide content is most likely to need scrolling.
+ */
+const AXE_WIDTH = WIDTHS[0];
 const READY_TIMEOUT_MS = 10_000;
+/** With a host that takes questions, marks join the tab order: counted at one width, in one theme. */
+const HOST_STATE = { width: 480, theme: "light", host: "accept" } as const;
+
 interface StateResult {
   state: State;
   findings: Finding[];
@@ -69,9 +77,9 @@ async function newContext(browser: Browser): Promise<BrowserContext> {
   return context;
 }
 
-async function inspect(page: Page, isDashboard: boolean): Promise<Finding[]> {
-  await page.evaluate(axeSource);
-  return page.evaluate(detect, { isDashboard });
+async function inspect(page: Page, isDashboard: boolean, withAxe: boolean): Promise<Finding[]> {
+  if (withAxe) await page.evaluate(axeSource);
+  return page.evaluate(detect, { isDashboard, withAxe });
 }
 
 async function checkFixtures(browser: Browser): Promise<boolean> {
@@ -83,7 +91,7 @@ async function checkFixtures(browser: Browser): Promise<boolean> {
     const rulesOn = async (body: string) => {
       await page.goto("about:blank");
       await page.setContent(fixturePage(body));
-      return (await inspect(page, false)).map((f) => f.rule);
+      return (await inspect(page, false, true)).map((f) => f.rule);
     };
     const onSeeded = await rulesOn(seeded);
     const onClean = await rulesOn(clean);
@@ -94,6 +102,19 @@ async function checkFixtures(browser: Browser): Promise<boolean> {
       console.log(`       seeded reported [${onSeeded.join(", ")}], clean reported [${onClean.join(", ")}]`);
     }
   }
+  const url = await buildSandbox();
+  const stops = async (host: State["host"]) => {
+    const result = await checkState(page, url, { widget: "host-fixture", preset: "", ...HOST_STATE, host });
+    if (result.failure !== undefined) throw new Error(`Host fixture: ${result.failure}`);
+    return result.findings.filter((f) => f.rule === "tab-stops").length;
+  };
+  const without = await stops("none");
+  const withHost = await stops("accept");
+  const passed = without === 0 && withHost === 1;
+  ok &&= passed;
+  console.log(`${passed ? "ok  " : "FAIL"} ${"tab-stops".padEnd(16)} Tab stop that exists only with a host`);
+  if (!passed) console.log(`       reported ${without} times without a host and ${withHost} times with one`);
+
   await context.close();
   return ok;
 }
@@ -110,13 +131,13 @@ async function buildSandbox(): Promise<string> {
 }
 
 async function checkState(page: Page, url: string, state: State): Promise<StateResult> {
-  const { widget, preset, width, theme } = state;
+  const { widget, preset, width, theme, host } = state;
   const errors: string[] = [];
   const onError = (error: Error) => errors.push(error.message);
   page.on("pageerror", onError);
   try {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(`${url}?${new URLSearchParams({ widget, dataset: preset, theme })}`);
+    await page.goto(`${url}?${new URLSearchParams({ widget, dataset: preset, theme, host })}`);
     const ready = await page
       .waitForFunction(() => document.documentElement.dataset["ready"], null, { timeout: READY_TIMEOUT_MS })
       .then((handle) => handle.jsonValue())
@@ -134,7 +155,9 @@ async function checkState(page: Page, url: string, state: State): Promise<StateR
     if (shown.widgets !== expectedWidgets(state)) {
       return { state, findings: [], failure: `${shown.widgets} widgets drawn, expected ${expectedWidgets(state)}` };
     }
-    return { state, findings: await inspect(page, widget === "dashboard") };
+    const findings = await inspect(page, widget === "dashboard", host === "none" && width === AXE_WIDTH);
+    // The layout with a host is the one already checked without it.
+    return { state, findings: host === "none" ? findings : findings.filter((f) => f.rule === "tab-stops") };
   } finally {
     page.off("pageerror", onError);
   }
@@ -156,7 +179,7 @@ async function runStates(browser: Browser, url: string, states: readonly State[]
   return results;
 }
 
-const nameOf = (s: State) => `${s.widget} ${s.preset} ${s.width} ${s.theme}`;
+const nameOf = (s: State) => `${s.widget} ${s.preset} ${s.width} ${s.theme}${s.host === "none" ? "" : ` host=${s.host}`}`;
 
 async function checkPresets(
   browser: Browser,
@@ -172,11 +195,12 @@ async function checkPresets(
     throw new Error(`Unknown widget "${widget}". Expected one of: ${WIDGET_ENTRIES.map((e) => e.key).join(", ")}`);
   }
   const states = entries.flatMap((entry) =>
-    entry.datasets.flatMap((d) =>
-      WIDTHS.flatMap((width) =>
-        THEMES.map((theme) => ({ widget: entry.key, preset: d.id, width, theme, host: "none" })),
+    entry.datasets.flatMap((d): State[] => [
+      ...WIDTHS.flatMap((width) =>
+        THEMES.map((theme) => ({ widget: entry.key, preset: d.id, width, theme, host: "none" as const })),
       ),
-    ),
+      { widget: entry.key, preset: d.id, ...HOST_STATE },
+    ]),
   );
 
   const url = await buildSandbox();

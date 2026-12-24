@@ -21,3 +21,4 @@ export const Medium: Story = { args: { payload: payloadById(statPanelDatasets, "
 export const Rich: Story = { args: { payload: payloadById(statPanelDatasets, "stat-rich") } };
 export const EdgeLongLabels: Story = { args: { payload: payloadById(statPanelDatasets, "stat-edge-labels") } };
 export const SharedTrendScale: Story = { args: { payload: payloadById(statPanelDatasets, "stat-shared-trends") } };
+export const Largest: Story = { args: { payload: payloadById(statPanelDatasets, "stat-max") } };

@@ -150,4 +150,14 @@ export const infoCardDatasets: Dataset<InfoCardPayload>[] = [
       ],
     },
   },
+  {
+    id: "info-card-max",
+    label: "Largest — 20 bullets",
+    category: "large",
+    payload: {
+      title: "Objectives against plan, all teams",
+      variant: "bullet",
+      items: Array.from({ length: 20 }, (_, i) => ({ label: `Objective ${i + 1}`, value: 40 + ((i * 17) % 60), target: 80, bands: [50, 75], max: 100 })),
+    },
+  },
 ];

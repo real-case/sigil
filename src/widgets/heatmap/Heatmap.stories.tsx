@@ -22,3 +22,7 @@ export const CohortRetention: Story = { args: { payload: payloadById(heatmapData
 export const CohortNetRevenue: Story = { args: { payload: payloadById(heatmapDatasets, "heatmap-cohort-nrr") } };
 export const CalendarYear: Story = { args: { payload: payloadById(heatmapDatasets, "heatmap-calendar-year") } };
 export const CalendarDivergingGaps: Story = { args: { payload: payloadById(heatmapDatasets, "heatmap-calendar-gaps") } };
+export const Diverging: Story = { args: { payload: payloadById(heatmapDatasets, "heatmap-diverging") } };
+export const LargestRows: Story = { args: { payload: payloadById(heatmapDatasets, "heatmap-max-rows") } };
+export const LargestCohorts: Story = { args: { payload: payloadById(heatmapDatasets, "heatmap-max-cohorts") } };
+export const LargestCalendar: Story = { args: { payload: payloadById(heatmapDatasets, "heatmap-max-years") } };

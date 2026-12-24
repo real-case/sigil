@@ -1,21 +1,41 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { createFollowUp, FollowUpProvider, useFollowUp } from "../shared/follow-up.js";
 import { setForcedTheme, type ThemeName } from "../shared/theme.js";
 import { WIDGET_ENTRIES, type WidgetEntry } from "./datasets/index.js";
 import type { Dataset } from "./datasets/types.js";
+import { fakeHost, HOST_MODES, type HostMode } from "./fake-host.js";
 
 // One preset and nothing around it: no toolbar, no stage, no fixed-width box.
 // The page is then what a host's iframe is, so the browser viewport is the
-// widget's real width. Opened as `?widget=<key>&dataset=<id>&theme=light|dark`
-// and driven by `scripts/ui-check/`.
+// widget's real width. Opened as `?widget=<key>&dataset=<id>&theme=light|dark`,
+// with `&host=accept|refuse|busy` for a host that takes follow-up questions, and
+// driven by `scripts/ui-check/`.
 
 /** Consecutive animation frames that must look identical before "ready". */
 const STABLE_FRAMES = 2;
 
 export interface PresetRequest {
-  entry: WidgetEntry;
-  dataset: Dataset<never>;
+  entry: Pick<WidgetEntry, "key" | "View">;
+  dataset: Pick<Dataset<never>, "id" | "payload">;
   theme: ThemeName;
+  host: HostMode;
 }
+
+/**
+ * Six buttons, and a seventh once a host takes messages. Not a widget: it proves
+ * that `npm run test:ui -- --fixtures` sees what only appears with a host.
+ */
+function HostFixture() {
+  const count = useFollowUp() ? 7 : 6;
+  return (
+    <main className="sigil-root">
+      {Array.from({ length: count }, (_, i) => (
+        <button key={i} type="button">{`Item ${i + 1}`}</button>
+      ))}
+    </main>
+  );
+}
+const HOST_FIXTURE: PresetRequest["entry"] = { key: "host-fixture" as WidgetEntry["key"], View: HostFixture };
 
 /**
  * `null` when the URL asks for no preset, so the sandbox opens as usual; an
@@ -32,11 +52,17 @@ export function parsePresetRequest(search: string): PresetRequest | Error | null
   if (theme !== "light" && theme !== "dark") {
     return new Error(`Unknown theme "${theme}". Expected light or dark.`);
   }
+  const hostParam = params.get("host") ?? "none";
+  const host = HOST_MODES.find((m) => m === hostParam);
+  if (!host) return new Error(`Unknown host "${hostParam}". Expected one of: ${HOST_MODES.join(", ")}.`);
+  if (widget === HOST_FIXTURE.key) {
+    return { entry: HOST_FIXTURE, dataset: { id: "", payload: undefined as never }, theme, host };
+  }
   const entry = WIDGET_ENTRIES.find((e) => e.key === widget);
   if (!entry) return new Error(`Unknown widget "${widget ?? ""}".`);
   const dataset = entry.datasets.find((d) => d.id === datasetId);
   if (!dataset) return new Error(`Unknown dataset "${datasetId ?? ""}" for ${entry.key}.`);
-  return { entry, dataset, theme };
+  return { entry, dataset, theme, host };
 }
 
 /**
@@ -69,7 +95,8 @@ function whenSettled(onSettled: () => void): () => void {
 }
 
 export function BarePreset({ request }: { request: PresetRequest }) {
-  const { entry, dataset, theme } = request;
+  const { entry, dataset, theme, host } = request;
+  const followUp = useMemo(() => createFollowUp(fakeHost(host)), [host]);
 
   useEffect(() => {
     setForcedTheme(theme);
@@ -80,5 +107,9 @@ export function BarePreset({ request }: { request: PresetRequest }) {
   }, [theme]);
 
   const View = entry.View;
-  return <View payload={dataset.payload} />;
+  return (
+    <FollowUpProvider value={followUp}>
+      <View payload={dataset.payload} />
+    </FollowUpProvider>
+  );
 }

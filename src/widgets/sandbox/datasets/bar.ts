@@ -329,4 +329,42 @@ export const barDatasets: Dataset<BarChartPayload>[] = [
       ],
     },
   },
+  {
+    id: "bar-max-horizontal-series",
+    label: "Largest — 60 horizontal categories, 3 series",
+    category: "large",
+    payload: {
+      title: "Tickets by customer and priority",
+      orientation: "horizontal",
+      stack: "normal",
+      xlabel: "Tickets",
+      series: ["P1", "P2", "P3"].map((name, s) => ({
+        name,
+        data: range(60).map((i) => ({ label: `Customer ${i + 1}`, value: Math.round(4 + s * 9 + deterministicWiggle(s + 11, i) * 14) })),
+      })),
+    },
+  },
+  {
+    id: "bar-max-horizontal",
+    label: "Largest — 20 horizontal bars",
+    category: "large",
+    payload: {
+      title: "Revenue by account",
+      orientation: "horizontal",
+      xlabel: "USD",
+      data: range(20).map((i) => ({ label: `Account ${i + 1}`, value: Math.round(2_000 + deterministicWiggle(15, i) * 20_000) })),
+    },
+  },
+  {
+    id: "bar-max-waterfall",
+    label: "Largest — horizontal waterfall, 20 steps",
+    category: "large",
+    payload: {
+      title: "Budget changes by department",
+      variant: "waterfall",
+      orientation: "horizontal",
+      totalLabel: "New budget",
+      data: range(20).map((i) => ({ label: `Department ${i + 1}`, value: Math.round((deterministicWiggle(16, i) - 0.4) * 100) })),
+    },
+  },
 ];

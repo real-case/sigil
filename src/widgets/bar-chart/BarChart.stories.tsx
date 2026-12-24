@@ -32,3 +32,6 @@ export const SeriesCombo: Story = { args: { payload: payloadById(barDatasets, "b
 export const WaterfallArr: Story = { args: { payload: payloadById(barDatasets, "bar-waterfall-arr") } };
 export const WaterfallPnl: Story = { args: { payload: payloadById(barDatasets, "bar-waterfall-pnl") } };
 export const WaterfallHorizontal: Story = { args: { payload: payloadById(barDatasets, "bar-waterfall-horizontal") } };
+export const LargestHorizontalSeries: Story = { args: { payload: payloadById(barDatasets, "bar-max-horizontal-series") } };
+export const LargestHorizontal: Story = { args: { payload: payloadById(barDatasets, "bar-max-horizontal") } };
+export const LargestWaterfall: Story = { args: { payload: payloadById(barDatasets, "bar-max-waterfall") } };
