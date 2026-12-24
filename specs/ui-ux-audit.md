@@ -24,12 +24,14 @@ Limits the check applies: 720 px high (900 px when the widget is narrower than 4
 | BAR-3 | major | Category ticks and value labels of 20 or more bars run into each other below 768 px. | `bar-medium-vertical`, `bar-large-vertical` at 320 px | `overlap .recharts-text`, `overlap .recharts-layer text` | open | |
 | BAR-4 | minor | The first tilted category label starts outside the chart and loses its first letters. | `bar-edge-labels` at 320 and 480 px | `svg-cut-text .recharts-text` | open | |
 | BAR-5 | major | Long names are shortened on the axis and in the legend at once, so the full name is nowhere on screen or in a title. | `bar-edge-labels` at 320 px | `shortened-text .recharts-text`, `shortened-text .sigil-leg-name` | open | |
+| BAR-6 | minor | Two category names of a waterfall are shortened on the tilted axis and the full name is nowhere on screen. | `bar-waterfall-pnl` at every width | `shortened-text .recharts-text` | open | |
 
 ### line-chart
 
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
 | LINE-1 | major | Every legend row is a tab stop, nine for a multi-series chart. | `line-multi-series` | `tab-stops .sigil-root` | open | |
+| LINE-2 | critical | Facets are stacked in one column on a narrow frame, 1,236 px for a preset with a handful of them. | `line-facets` at 320 and 480 px | `height .sigil-root` | open | |
 
 ### pie-chart
 
@@ -67,6 +69,8 @@ Limits the check applies: 720 px high (900 px when the widget is narrower than 4
 | HEAT-1 | major | Column headers are never thinned out: 24 or 31 of them overlap below 768 px. | `heatmap-medium`, `heatmap-large` at 320 px | `overlap .sigil-canvas text` | open | |
 | HEAT-2 | major | Tilted column headers run past the top or right edge of the chart, at every width. | `heatmap-edge-labels` | `svg-cut-text .sigil-canvas text` | open | |
 | HEAT-3 | minor | The preset for the diverging scale has no Storybook story, so the catalog misses it. | `heatmap-diverging`; `src/widgets/heatmap/Heatmap.stories.tsx` | — | open | |
+| HEAT-4 | minor | Month names of the calendar run into each other when a month starts in the first weeks shown. | `heatmap-calendar-year` at 320 and 480 px | `overlap .sigil-canvas text` | open | |
+| HEAT-5 | minor | One mid-scale cohort cell has 4.03:1 contrast in the dark theme. | `heatmap-cohort-nrr` | `svg-contrast .sigil-canvas text` | open | |
 
 ### stat-panel
 
@@ -86,18 +90,46 @@ A tile repeats the defects of its widget. The findings here are those that tiles
 
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
-| DASH-1 | major | The toolbar of a chart tile does not wrap or shrink, so "Copy PNG" lies outside the tile and cannot be pressed at 320 px. | every dashboard preset at 320 and 480 px | `cut-text tile .sigil-toolbar-btn span` | open | |
+| DASH-1 | major | The toolbar of a chart tile does not wrap or shrink, so "Copy PNG" lies outside the tile and cannot be pressed at 320 px. | every dashboard preset at 320 and 480 px | `cut-text tile .sigil-toolbar-btn span` | fixed | [#80](https://github.com/real-case/sigil/pull/80), one column on a narrow dashboard |
 | DASH-2 | critical | At 320 px stat cards in a tile cut their values and badges: "612,000" reads "612,00". | `dashboard-overview` | `cut-text tile .sigil-stat-card span` | open | |
-| DASH-3 | critical | At 320 px the legend of a chart tile loses the names, or the right-hand figures, altogether. | `dashboard-overview`, `dashboard-minimal` | `cut-text tile .sigil-leg-name`, `cut-text tile .sigil-leg-pct`, `shortened-text tile .sigil-leg-name` | open | |
-| DASH-4 | major | Ticks and value labels of chart tiles overlap or start outside the chart, on a 768 px dashboard too. | `dashboard-overview` | `overlap tile .recharts-text`, `overlap tile .recharts-layer text`, `svg-cut-text tile .recharts-text` | open | |
+| DASH-3 | critical | At 320 px the legend of a chart tile loses the names, or the right-hand figures, altogether. | `dashboard-overview`, `dashboard-minimal` | `cut-text tile .sigil-leg-name`, `cut-text tile .sigil-leg-pct`, `shortened-text tile .sigil-leg-name` | fixed | [#80](https://github.com/real-case/sigil/pull/80), one column on a narrow dashboard |
+| DASH-4 | major | Ticks, value labels and annotation labels of chart tiles overlap, on a 768 px dashboard too. | `dashboard-overview`, `dashboard-product-template` | `overlap tile .recharts-text`, `overlap tile .recharts-layer text` | open | |
 | DASH-5 | major | A bar tile with 20 bars is 1,688 px high for the same reason as BAR-1. | `dashboard-overview` | `height tile .sigil-root` | open | |
 | DASH-6 | major | Muted text on the sunken surface of embedded cards and tables is 4.41:1 in the light theme. | `dashboard-minimal`; `textMuted` in `src/widgets/shared/theme.ts` | `contrast tile .sigil-stat-card span`, `contrast tile .sigil-table th` | open | |
 | DASH-7 | major | A table tile that scrolls sideways cannot take focus, as in TABLE-2. | `dashboard-overview` at 320 px | `axe/scrollable-region-focusable tile .sigil-table-scroll` | open | |
 | DASH-8 | major | Node names in a sankey tile are shortened with no full version, as in SANK-1. | `dashboard-flow` at 480 px | `shortened-text tile .recharts-layer text` | open | |
+| DASH-9 | major | Funnel tiles lose the right-hand end of their percentages and drop-off text, at 768 px too. Same cause as FUN-1. | `dashboard-product-template` | `svg-cut-text tile .sigil-canvas text`, `svg-cut-text tile .sigil-mark text` | open | |
+| DASH-10 | minor | Marker labels of a timeline tile and month names of a calendar tile overlap, as in TIME-1 and HEAT-4. | `dashboard-red-sections`, `dashboard-product-template` | `overlap tile .sigil-canvas text` | open | |
 
 ### map
 
 No finding from the check at any width or theme. The manual audit has not been done.
+
+### funnel
+
+| Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
+|---|---|---|---|---|---|---|
+| FUN-1 | critical | The right edge cuts the share of the first stage and the drop-off text: at 320 px "37.1% continued · −30.3K" reads "37.1% continued · −30.", so a wrong number can be read. | `funnel-small` at 320 px, `funnel-edge-labels` at 480 px | `svg-cut-text .sigil-canvas text`, `svg-cut-text .sigil-mark text` | open | |
+| FUN-2 | major | The drop-off labels above vertical bars run into their neighbours. | `funnel-medium-vertical` at 320 px | `overlap .sigil-mark text` | open | |
+| FUN-3 | minor | The caption under the headline figure shortens both stage names, and the rows do the same. | `funnel-edge-labels` at every width | `shortened-text .sigil-kpi-caption` | open | |
+
+### info-card
+
+No finding from the check at any width or theme. The manual audit has not been done.
+
+### distribution
+
+| Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
+|---|---|---|---|---|---|---|
+| DIST-1 | major | The "median" label is drawn on top of a bar with no halo: 1.93:1. | `distribution-minimal` in both themes | `svg-contrast .sigil-canvas text` | open | |
+
+### timeline
+
+| Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
+|---|---|---|---|---|---|---|
+| TIME-1 | major | "Now" and the label of a nearby marker are printed over each other. | `timeline-gantt`, `timeline-state` at 320 and 480 px | `overlap .sigil-canvas text` | open | |
+| TIME-2 | minor | "Now" is cut at the right edge when the current time is near the end of the scale. | `timeline-edge` at 320 px | `svg-cut-text .sigil-canvas text` | open | |
+| TIME-3 | minor | Interval names are 4.44:1 on the default blue in the light theme, just under the limit. | `timeline-minimal` | `svg-contrast .sigil-mark text` | open | |
 
 ## Shared states
 
@@ -108,15 +140,6 @@ No finding from the check at any width or theme. The manual audit has not been d
 | STATE-3 | numbers | minor | Number formatting mixes fixed `en-US` with the browser locale, so two widgets can write one number in two ways. | `src/widgets/shared/chart-text.ts` against the stat-panel, map and heatmap views and `color-scale.tsx` | open | |
 
 Not audited yet: loading, empty, error, tooltip and drill-down menu. They are task P7.T1 of the plan.
-
-## Widgets that are not in the registry yet
-
-Seen in the sandbox on 2026-12-24, on the head of pull request #80. They move into sections of their own when their widgets land.
-
-| Widget | Finding | Evidence |
-|---|---|---|
-| funnel | At 320 px stage values and drop-off text are cut off at the right edge. | `funnel-edge-labels` |
-| timeline | The labels "Now" and "Code freeze" overlap at 320 px. | `timeline-gantt` |
 
 ## Host growth
 
@@ -172,3 +195,7 @@ Each cell takes `pass`, a finding id, or `n/a` with a reason. The columns are th
 | sankey | | | | | | |
 | dashboard | | | | | | |
 | map | | | | | | |
+| funnel | | | | | | |
+| info-card | | | | | | |
+| distribution | | | | | | |
+| timeline | | | | | | |

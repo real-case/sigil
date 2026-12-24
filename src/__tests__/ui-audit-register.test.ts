@@ -17,10 +17,10 @@ const baseline = JSON.parse(
 ) as BaselineEntry[];
 
 /**
- * Widgets that may be registered before they have a section. They arrive with
- * pull requests #77 to #80; task P2.T1 of the audit plan empties this list.
+ * Widgets that may be registered before they have a section. Keep it empty: a
+ * new widget gets its section in the pull request that adds it.
  */
-const PENDING = ["funnel", "info-card", "distribution", "timeline"];
+const PENDING: string[] = [];
 
 interface Finding {
   id: string;

@@ -39,6 +39,7 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
   const MAX_TAB_STOPS = 6;
   const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
   /** Sub-pixel rounding and glyph side bearings, not a visible cut. */
+  const MIN_HALO_PX = 2;
   const CUT_TOLERANCE = 1.5;
   /** Line boxes carry leading above and below the glyphs. */
   const LEADING_SHARE = 0.17;
@@ -206,13 +207,17 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
     );
   }
 
-  /** The mark a label is written on: the smallest sibling shape under its start or middle. */
+  /**
+   * The mark a label is written on: the smallest sibling shape under its start or
+   * middle. An unfilled one, such as a gauge arc, goes around a label, not under it.
+   */
   function markUnder(label: Label, box: ReturnType<typeof bounds>) {
     const y = (box.top + box.bottom) / 2;
     const starts = [box.left + 1, (box.left + box.right) / 2, box.right - 1];
     let best: DOMRect | undefined;
     for (const shape of label.el.parentElement?.children ?? []) {
       if (!/^(rect|path|circle|ellipse|polygon)$/.test(shape.tagName)) continue;
+      if (styleOf(shape).fill === "none") continue;
       const r = shape.getBoundingClientRect();
       if (y < r.top || y > r.bottom || !starts.some((x) => x >= r.left && x <= r.right)) continue;
       if (!best || r.width * r.height < best.width * best.height) best = r;
@@ -445,6 +450,9 @@ export async function detect({ isDashboard }: DetectOptions): Promise<Finding[]>
       if (!shape.isPointInFill(new DOMPoint(at.x, at.y).matrixTransform(matrix.inverse()))) continue;
       paint(paints(styleOf(shape).fill), Number(styleOf(shape).fillOpacity) * opacityOf(shape));
     }
+    // A halo: a stroke drawn under the fill, wide enough to surround the glyphs.
+    const { paintOrder, stroke, strokeWidth } = styleOf(text);
+    if (paintOrder.startsWith("stroke") && Number.parseFloat(strokeWidth) >= MIN_HALO_PX) paint(paints(stroke), 1);
     return colors;
   };
   /** The lowest contrast of a text element, or null when it is high enough. */

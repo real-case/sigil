@@ -48,9 +48,11 @@ const EXPECTED_ERRORS: Record<string, number> = { "dashboard-degraded": 3 };
 /** How many widgets a preset draws: a dashboard and each of its tiles, otherwise one. */
 function expectedWidgets({ widget, preset }: State): number {
   const payload = WIDGET_ENTRIES.find((e) => e.key === widget)?.datasets.find((d) => d.id === preset)
-    ?.payload as { tiles?: unknown[] } | undefined;
+    ?.payload as { tiles?: { tiles?: unknown[] }[] } | undefined;
   if (widget !== "dashboard") return 1;
-  return 1 + (payload?.tiles?.length ?? 0) - (EXPECTED_ERRORS[preset] ?? 0);
+  // An entry is a tile, or a section that holds tiles of its own.
+  const tiles = (payload?.tiles ?? []).reduce((n, entry) => n + (entry.tiles?.length ?? 1), 0);
+  return 1 + tiles - (EXPECTED_ERRORS[preset] ?? 0);
 }
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");

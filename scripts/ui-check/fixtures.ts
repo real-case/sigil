@@ -43,6 +43,13 @@ export const FIXTURES: Fixture[] = [
     clean: svg(`<g><rect x="10" y="10" width="150" height="40" fill="#fff"/><text x="14" y="34" fill="#111">Infrastructure</text></g>`),
   },
   {
+    // An arc around a label is not a mark that the label has to fit on.
+    name: "SVG label on a filled shape and inside an arc",
+    rule: "svg-cut-text",
+    seeded: svg(`<g><path d="M20 90 A35 35 0 0 1 90 90" fill="#fff"/><text x="55" y="80" text-anchor="middle" fill="#111">Infrastructure</text></g>`),
+    clean: svg(`<g><path d="M20 90 A35 35 0 0 1 90 90" fill="none" stroke="#111"/><text x="55" y="80" text-anchor="middle" fill="#111">Infrastructure</text></g>`),
+  },
+  {
     name: "SVG text outside its chart",
     rule: "svg-cut-text",
     seeded: svg(`<text x="70" y="34" fill="#111">Infrastructure</text>`, 100),
@@ -85,6 +92,13 @@ export const FIXTURES: Fixture[] = [
     rule: "contrast",
     seeded: `<p style="color:#999">Muted caption</p>`,
     clean: `<p style="color:#595959">Muted caption</p>`,
+  },
+  {
+    // A halo replaces what is behind the glyphs, unless it is painted over them.
+    name: "SVG text with a halo",
+    rule: "svg-contrast",
+    seeded: svg(`<rect width="200" height="60" fill="#146"/><text x="10" y="34" fill="#111">January</text>`),
+    clean: svg(`<rect width="200" height="60" fill="#146"/><text x="10" y="34" fill="#111" stroke="#fff" stroke-width="3" style="paint-order:stroke">January</text>`),
   },
   {
     // Same `color` in both copies: only the painted `fill` differs. The mark is
