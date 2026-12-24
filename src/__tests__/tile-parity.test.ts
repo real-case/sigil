@@ -31,6 +31,10 @@ import { isTreemapPayload } from "../widgets/treemap/guard.js";
 import { isHeatmapPayload } from "../widgets/heatmap/guard.js";
 import { isStatPanelPayload } from "../widgets/stat-panel/guard.js";
 import { isSankeyPayload } from "../widgets/sankey/guard.js";
+import { isFunnelPayload } from "../widgets/funnel/guard.js";
+import { isInfoCardPayload } from "../widgets/info-card/guard.js";
+import { isDistributionPayload } from "../widgets/distribution/guard.js";
+import { isTimelinePayload } from "../widgets/timeline/guard.js";
 import { isMapPayload } from "../widgets/map/guard.js";
 import { isDashboardPayload } from "../widgets/dashboard/guard.js";
 import type {
@@ -43,6 +47,10 @@ import type {
   HeatmapPayload,
   StatPanelPayload,
   SankeyPayload,
+  FunnelPayload,
+  InfoCardPayload,
+  DistributionPayload,
+  TimelinePayload,
   MapPayload,
   DashboardPayload,
 } from "../shared/payloads.js";
@@ -80,6 +88,26 @@ const CASES: Record<string, ErasedCase> = {
       orientation: "horizontal",
       xlabel: "x",
       ylabel: "y",
+      reference: [{ axis: "y", kind: "line", value: 1, label: "Target", tone: "success" }],
+    },
+  }),
+  // `data` and `series` are mutually exclusive, so the multi-series surface
+  // needs its own pair: one payload cannot carry every optional at once.
+  "bar-chart (series)": parity<BarChartPayload>({
+    guard: isBarChartPayload,
+    minimal: { title: "T", series: [{ name: "s", data: [{ label: "a", value: 1 }] }] },
+    maximal: {
+      title: "T",
+      series: [
+        { name: "s", data: [{ label: "a", value: -1 }], color: "#6366F1", mark: "bar", axis: "left" },
+        { name: "m", data: [{ label: "a", value: 40 }], mark: "line", axis: "right" },
+      ],
+      stack: "normal",
+      orientation: "vertical",
+      xlabel: "x",
+      ylabel: "y",
+      ylabelRight: "%",
+      reference: [{ axis: "x", kind: "band", from: "a", to: "a", label: "Band", tone: "neutral" }],
     },
   }),
   "line-chart": parity<LineChartPayload>({
@@ -87,9 +115,21 @@ const CASES: Record<string, ErasedCase> = {
     minimal: { title: "T", series: [{ name: "s", data: [{ x: "Jan", y: 1 }] }] },
     maximal: {
       title: "T",
-      series: [{ name: "s", data: [{ x: 1, y: 2 }] }],
+      series: [
+        {
+          name: "s",
+          data: [{ x: 1, y: 2 }],
+          compare: { label: "Last month", data: [{ x: 1, y: 1 }] },
+          dash: "dotted",
+        },
+      ],
+      patterns: true,
+      facet: true,
       xlabel: "x",
       ylabel: "y",
+      reference: [{ axis: "y", kind: "band", from: 0, to: 1, label: "Low", tone: "warning" }],
+      annotations: [{ x: 1, label: "Launch", x2: 2 }],
+      partialFrom: 1,
     },
   }),
   "pie-chart": parity<PieChartPayload>({
@@ -121,9 +161,11 @@ const CASES: Record<string, ErasedCase> = {
     minimal: { title: "T", series: [{ name: "s", data: [{ x: 1, y: 2 }] }] },
     maximal: {
       title: "T",
-      series: [{ name: "s", data: [{ x: 1, y: 2, size: 3 }] }],
+      series: [{ name: "s", data: [{ x: 1, y: 2, size: 3 }], shape: "diamond" }],
       xlabel: "x",
       ylabel: "y",
+      reference: [{ axis: "x", kind: "line", value: 1, label: "Threshold", tone: "danger" }],
+      shapes: true,
     },
   }),
   treemap: parity<TreemapPayload>({
@@ -156,6 +198,106 @@ const CASES: Record<string, ErasedCase> = {
       cells: [{ x: 0, y: 0, value: 1 }],
       xlabel: "x",
       ylabel: "y",
+      mode: "cohort",
+      cohortSizes: [10],
+    },
+  }),
+  "heatmap (calendar)": parity<HeatmapPayload>({
+    guard: isHeatmapPayload,
+    minimal: { title: "T", mode: "calendar", days: [{ date: "2026-02-28", value: 1 }] },
+    maximal: {
+      title: "T",
+      mode: "calendar",
+      days: [
+        { date: "2026-02-28", value: 1 },
+        { date: "2026-03-01", value: -2 },
+      ],
+      weekStart: "sunday",
+      valueLabel: "orders",
+      scale: "diverging",
+      midpoint: 0,
+      followUps: ["Why the dip?"],
+    },
+  }),
+  distribution: parity<DistributionPayload>({
+    guard: isDistributionPayload,
+    minimal: { title: "T", groups: [{ name: "a", values: [1, 2, 3] }] },
+    maximal: {
+      title: "T",
+      variant: "box",
+      groups: [
+        { name: "a", values: [1, 2, 3, 40] },
+        { name: "b", summary: { min: 1, q1: 2, median: 3, q3: 4, max: 5, mean: 3.1, count: 90, outliers: [12] } },
+        { name: "c", values: [2, 3], bins: [{ start: 0, end: 5, count: 2 }] },
+      ],
+      binCount: 12,
+      valueLabel: "ms",
+      markers: [{ value: 4, label: "SLO", tone: "warning" }],
+      followUps: ["Why is b wider?"],
+    },
+  }),
+  timeline: parity<TimelinePayload>({
+    guard: isTimelinePayload,
+    minimal: { title: "T", items: [{ row: "a", start: 0 }] },
+    maximal: {
+      title: "T",
+      items: [
+        { row: "api", start: "2026-11-01T00:00:00Z", state: "up", label: "v1" },
+        { row: "api", start: "2026-11-01T02:00:00Z", end: "2026-11-01T02:30:00Z", state: "down" },
+      ],
+      rows: ["api", "web"],
+      states: [
+        { name: "up", tone: "success" },
+        { name: "down" },
+      ],
+      milestones: [{ at: "2026-11-01T01:00:00Z", label: "Deploy", row: "web" }],
+      now: "2026-11-01T04:00:00Z",
+      unit: "hour",
+      followUps: ["What caused the outage?"],
+    },
+  }),
+  "bar-chart (waterfall)": parity<BarChartPayload>({
+    guard: isBarChartPayload,
+    minimal: { title: "T", variant: "waterfall", data: [{ label: "a", value: 1 }] },
+    maximal: {
+      title: "T",
+      variant: "waterfall",
+      totalLabel: "End",
+      data: [
+        { label: "a", value: 10, kind: "total" },
+        { label: "b", value: -3, kind: "delta" },
+      ],
+      orientation: "horizontal",
+      xlabel: "x",
+      ylabel: "y",
+      reference: [{ axis: "y", kind: "line", value: 8, label: "Plan" }],
+    },
+  }),
+  "info-card": parity<InfoCardPayload>({
+    guard: isInfoCardPayload,
+    minimal: { title: "T", variant: "narrative", text: "Flat month." },
+    maximal: {
+      title: "T",
+      variant: "comparison",
+      items: [
+        {
+          label: "a",
+          value: 1,
+          unit: "%",
+          target: 2,
+          min: 0,
+          max: 3,
+          bands: [1, 2],
+          thresholds: { warn: 1, critical: 0.5 },
+          higherIsBetter: false,
+          rankDelta: -1,
+          baseline: 2,
+          caption: "c",
+        },
+      ],
+      text: "t",
+      currentLabel: "Now",
+      baselineLabel: "Then",
     },
   }),
   "stat-panel": parity<StatPanelPayload>({
@@ -180,6 +322,7 @@ const CASES: Record<string, ErasedCase> = {
         },
       ],
       columns: 3,
+      trendScale: "shared",
     },
   }),
   sankey: parity<SankeyPayload>({
@@ -190,6 +333,21 @@ const CASES: Record<string, ErasedCase> = {
       nodes: [{ name: "a", color: "#6366F1" }, { name: "b" }],
       links: [{ source: "a", target: "b", value: 1 }],
       valueLabel: "users",
+    },
+  }),
+  funnel: parity<FunnelPayload>({
+    guard: isFunnelPayload,
+    minimal: { title: "T", steps: [{ label: "a", value: 1 }] },
+    maximal: {
+      title: "T",
+      steps: [
+        { label: "a", value: 10 },
+        { label: "b", value: 4, conversionTime: "1 day" },
+      ],
+      orientation: "vertical",
+      showDropOff: false,
+      valueLabel: "users",
+      followUps: ["Break down by channel"],
     },
   }),
   map: parity<MapPayload>({
@@ -215,11 +373,22 @@ const CASES: Record<string, ErasedCase> = {
     maximal: {
       title: "T",
       columns: 3,
+      note: "Excludes test accounts",
+      source: "Warehouse",
+      asOf: "2026-11-18",
       tiles: [
         {
           type: "stat-panel",
           payload: { title: "t", items: [{ label: "A", value: 1 }] },
           colSpan: 2,
+          note: "n",
+          source: "s",
+          asOf: "a",
+        },
+        {
+          section: "Traffic",
+          description: "Requests",
+          tiles: [{ type: "timeline", payload: { title: "t", items: [{ row: "a", start: 0 }] } }],
         },
       ],
     },
@@ -243,7 +412,10 @@ afterAll(async () => {
 
 describe("a tile payload is what the tool accepts", () => {
   it("covers every registered widget", () => {
-    expect(Object.keys(CASES).sort()).toEqual(WIDGETS.map((w) => w.name).sort());
+    // Suffixed cases ("bar-chart (series)") are a second shape of a widget
+    // already covered, as in payloads.test.ts.
+    const covered = new Set(Object.keys(CASES).map((k) => k.replace(/\s*\(.*\)$/, "")));
+    expect([...covered].sort()).toEqual(WIDGETS.map((w) => w.name).sort());
   });
 
   for (const [widget, c] of Object.entries(CASES)) {
@@ -253,7 +425,10 @@ describe("a tile payload is what the tool accepts", () => {
 
         // Establish that the arguments really are valid, or everything below is
         // vacuous: a typo here would otherwise read as a passing parity check.
-        const res = await client.callTool({ name: toolName(widget), arguments: args });
+        const res = await client.callTool({
+          name: toolName(widget.replace(/\s*\(.*\)$/, "")),
+          arguments: args,
+        });
         expect(res.isError, `render_${widget} rejected its own ${shape} arguments`).toBeFalsy();
 
         // What a dashboard tile carries: the arguments, untouched by any

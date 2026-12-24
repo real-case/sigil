@@ -156,7 +156,9 @@ Parked consolidation, recorded as the honest residual of follow-up item 5: [`Val
 
 ## 5. Multi-series and stacked bars
 
-> ⏳ Open
+> 🔍 In review — PR [#77](https://github.com/real-case/sigil/pull/77) (phase 1 of the November 2026 update plan)
+>
+> As built: `series` items are `{ name, data: { label, value }[], color?, mark?, axis? }` — colour is per series, not per datum. `data` and `series` are mutually exclusive, enforced by the schema's cross-field check (run by the guard and by the tool handler, since `.shape` cannot carry it). Resolved interactions: the header KPI is the sum of every bar value (`net total` once any is negative); multi-series mode drops pill-mode lanes and end labels for a numeric axis and a tooltip listing every series plus the stack total; `percent` reuses the pie chart's `fmtShare`; a series' `color` wins over the palette. `percent` divides by the sum of absolute values, so negative parts stay below zero; negative parts of a `normal` stack go below zero too (`stackOffset="sign"`). Layout lives in the pure `bar-chart/stack-layout.ts`. Segments are not clickable — the legend mutes and focuses — so the plot adds no keyboard sequence.
 
 **Task slug:** `bar-multi-series` · risk: medium · breaking: no · stack: typescript, react
 
@@ -176,7 +178,9 @@ Interactions to resolve in the spec, not left to the implementer: which mode the
 
 ## 6. Reference lines and bands
 
-> ⏳ Open
+> 🔍 In review — PR [#77](https://github.com/real-case/sigil/pull/77) (phase 1 of the November 2026 update plan)
+>
+> As built: the field shape above, shared by bar, line and scatter (scatter accepts numbers only). `axis: "y"` always means the value axis, including on a horizontal bar chart. Rendering is `widgets/shared/ReferenceLayer.tsx` over the pure `reference-layer.ts` (tone → status tokens, label placement), which a test pins for ≥ 4.5:1 label and ≥ 3:1 line contrast in both themes. Value-axis marks extend the domain. The line chart additionally gained `annotations` (event markers and regions), `partialFrom` (dashed incomplete tail) and `series[].compare` (a dashed baseline in the series' colour with change in the tooltip) — not in this program; they come from the update plan.
 
 **Task slug:** `chart-reference-layer` · risk: low · breaking: no · stack: typescript, react
 
@@ -206,7 +210,9 @@ Rendered by one shared component so tone → token mapping, label placement, and
 
 ## 7. Combo chart with a secondary axis
 
-> ⏳ Open
+> 🔀 Replaced — folded into `render_bar_chart` (PR [#77](https://github.com/real-case/sigil/pull/77))
+>
+> The November 2026 update plan took the other road from the one argued below: instead of a twelfth tool, `render_bar_chart` series take `mark: "bar" | "line"` and `axis: "left" | "right"`, sharing one axis by default. A right axis is opt-in, requires `ylabelRight`, and its `.describe()` tells the model it is for a different unit only — the dataviz research advises against dual axes otherwise. `area` marks were not added. It saves a slot in the tool list, which is the scarcer resource (design rule 1).
 
 **Task slug:** `combo-chart` · risk: medium · breaking: no · stack: typescript, react
 
@@ -232,7 +238,7 @@ Plus `xlabel`, `ylabel`, `ylabelRight`, and the item-6 `reference` field. Stacki
 
 ## 8. Responsive dashboard grid
 
-> ⏳ Open
+> 🔍 In review — phase 4 of the November 2026 update plan (PR stacked on [#79](https://github.com/real-case/sigil/pull/79)). `columns` is a maximum and `colSpan` clamps, as specified, but the column count comes from a `ResizeObserver` on the dashboard's own root rather than a CSS container query: clamping a span needs the count as a number in the render, which CSS cannot hand back. It is still the dashboard's width, not the viewport's. Pure rules in `grid-layout.ts`.
 
 **Task slug:** `dashboard-responsive-grid` · risk: low · breaking: no · stack: react, css
 
@@ -248,7 +254,7 @@ Plus `xlabel`, `ylabel`, `ylabelRight`, and the item-6 `reference` field. Stacki
 
 ## 9. Dashboard sections and provenance
 
-> ⏳ Open
+> 🔍 In review — phase 4 of the November 2026 update plan. Sections and `note` / `source` / `asOf` on the dashboard and on each tile shipped as specified, one level of nesting. Provenance stayed dashboard-level (the recommendation); four layout templates — RED, USE, SaaS KPIs, product analytics — ship as `tiles` describe text, not as code.
 
 **Task slug:** `dashboard-sections` · risk: medium · breaking: no · stack: typescript, react
 
@@ -269,7 +275,7 @@ Whether provenance should instead be a cross-widget field on every payload is th
 
 ## 10. Info card widget — narrative and comparison
 
-> ⏳ Open
+> 🔍 In review — phase 3 of the November 2026 update plan (PR stacked on [#78](https://github.com/real-case/sigil/pull/78)). `narrative` shipped as `text` plus optional key figures from `items`; `comparison` as value against a per-item `baseline` with a `currentLabel` / `baselineLabel` pair. The headline / `tone` / `source` / `asOf` fields and subject-vs-subject comparison described below were not built and remain open.
 
 **Task slug:** `info-card-narrative` · risk: medium · breaking: no · stack: typescript, react
 
@@ -286,7 +292,7 @@ Variants ship additively over releases, the way `map` shipped choropleth → us-
 
 ## 11. Info card widget — bullet and ranking
 
-> ⏳ Open
+> 🔍 In review — phase 3 of the November 2026 update plan (PR stacked on [#78](https://github.com/real-case/sigil/pull/78)), together with `gauge` and `progress` (plan decision R3: gauge is a variant, not a tool). `ranking` reuses `ValueLegend`, which gained a read-only mode, a lead slot for the rank and a note slot for the ▲▼ move.
 
 **Task slug:** `info-card-bullet-ranking` · risk: low · breaking: no · stack: typescript, react
 
@@ -305,7 +311,7 @@ Ordered by "shape no existing widget can express" — the criterion that picked 
 
 ## 12. Waterfall chart
 
-> ⏳ Open
+> 🔍 In review — phase 3 of the November 2026 update plan (PR stacked on [#78](https://github.com/real-case/sigil/pull/78)). Shipped as `render_bar_chart`'s `variant: "waterfall"` (rule 1), with `data[].kind` and a computed closing bar labelled by `totalLabel`. Drawn as Recharts range bars rather than a transparent base segment, so a bridge that crosses zero needs no special case; the step maths is `waterfallLayout` in `stack-layout.ts`.
 
 **Task slug:** `waterfall-chart` · risk: low · breaking: no · stack: typescript, react
 
@@ -315,7 +321,7 @@ Contribution-to-change: start value → signed steps → end value, the standard
 
 ## 13. Timeline / Gantt
 
-> ⏳ Open
+> 🔍 In review — phase 4 of the November 2026 update plan. A new `render_timeline` tool (no existing tool's mental model takes a `{ start, end }` pair). Times are either ISO strings or plain numbers, one kind per payload; an item without `end` runs to the next item in its lane, else to `now`. Optional `states` with tones turn it into a state timeline; `milestones` are per lane or global.
 
 **Task slug:** `timeline-chart` · risk: medium · breaking: no · stack: typescript, react
 
@@ -325,7 +331,7 @@ Intervals in time — schedules, phases, incident windows, availability. No Sigi
 
 ## 14. Distribution — box plot and histogram
 
-> ⏳ Open
+> 🔍 In review — phase 4 of the November 2026 update plan. One `render_distribution` tool with `variant: "histogram" | "box"`, taking raw `values`, a precomputed `summary` or precomputed `bins` per group. Hand-rolled SVG; quartiles are type-7, whiskers Tukey 1.5 × IQR, auto bin count Freedman–Diaconis clamped to 5–40.
 
 **Task slug:** `distribution-chart` · risk: medium · breaking: no · stack: typescript, react
 
@@ -335,7 +341,7 @@ Sigil can show a joint distribution (scatter) but not a marginal one: no spread,
 
 ## 15. Calendar heatmap
 
-> ⏳ Open
+> 🔍 In review — phase 4 of the November 2026 update plan. Shipped as `mode: "calendar"` beside the existing `matrix` and `cohort` modes (the discriminator `render_heatmap` already had), not as `variant`, with `days`, `weekStart` and `valueLabel`.
 
 **Task slug:** `heatmap-calendar-variant` · risk: low · breaking: no · stack: typescript, react
 
@@ -365,7 +371,7 @@ Sigil can show a joint distribution (scatter) but not a marginal one: no spread,
 | 14 | `distribution-chart` | chart types | 2, 4 |
 | 15 | `heatmap-calendar-variant` | chart types | — |
 
-**State:** the four foundations (items 1–4) are shipped; 5–15 are open. The three tracks — 5–7, 8–9, 10–11 — are independent of each other and can start in any order.
+**State:** the four foundations (items 1–4) are shipped; 5 and 6 are in review and 7 is folded into 5 (November 2026 update plan, phase 1); 10–12 are in review (phase 3) and 8, 9, 13–15 are in review (phase 4). The three tracks — 5–7, 8–9, 10–11 — are independent of each other and can start in any order.
 
 Items 1–4 are genuinely independent of each other and can run in any order or in parallel. After them, the three tracks (5–7, 8–9, 10–11) are independent; stage 5 draws on stage 2's output.
 
@@ -400,7 +406,9 @@ Each item above is deliberately a *seed*, not a spec: it states the current beha
 ## Out of scope (for this program)
 
 - **Cross-tile interactivity** — synced crosshair, shared filters, click-through between tiles. It needs a cross-tile state bus and, for anything server-backed, `app.callServerTool` drill-down, which is deferred pending a live GUI host. Revisit as its own program once drill-down lands.
+  - *Update (phase 2 of the November 2026 update plan, PR stacked on [#77](https://github.com/real-case/sigil/pull/77)):* single-chart drill-down has landed in a different form — a click on a mark offers follow-up questions and sends the picked one to the model with `app.sendMessage`, on hosts that declare `hostCapabilities.message` (`src/widgets/shared/follow-up.ts`, `MarkMenu.tsx`). No server round-trip and no cross-tile state, so the rest of this bullet still stands.
 - **Dashboard tabs.** Sections (item 9) cover most of the density problem without a view-state machine.
-- **Radar and funnel charts.** Already assessed as near-duplicates of grouped bar and bar-by-stage respectively; reconsider only after item 5 ships and the overlap can be judged against a real grouped bar.
+- **Radar charts.** Already assessed as a near-duplicate of grouped bar; reconsider only after item 5 ships and the overlap can be judged against a real grouped bar.
+  - *Funnel moved out of this list:* the November 2026 update plan (decision R1) ships it as its own `render_funnel` — users say "funnel", the model looks for that word in the tool list, and the payload carries stage-to-stage conversion that a bar chart does not compute.
 - **Network / force-directed graphs, candlestick, chord, sunburst.** Either a new runtime dependency against the single-file bundle constraint, or an audience too narrow to justify a slot in the tool list.
 - **Bundle-size work.** Standing repo rule: widgets ship self-contained; portability beats kilobytes.

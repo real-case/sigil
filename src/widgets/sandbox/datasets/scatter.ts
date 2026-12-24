@@ -102,4 +102,45 @@ export const scatterDatasets: Dataset<ScatterChartPayload>[] = [
       })),
     },
   },
+  {
+    id: "scatter-reference",
+    label: "Annotated — SLA thresholds",
+    category: "annotated",
+    payload: {
+      title: "Latency vs load",
+      xlabel: "Requests / s",
+      ylabel: "p95 latency (ms)",
+      series: [
+        {
+          name: "api",
+          data: range(40).map((i) => ({
+            x: 50 + i * 12,
+            y: Math.round(80 + i * 4 + det(77, i) * 90),
+          })),
+        },
+      ],
+      reference: [
+        { axis: "y", kind: "line", value: 250, label: "SLA 250 ms", tone: "danger" },
+        { axis: "x", kind: "band", from: 400, to: 530, label: "Peak hours", tone: "neutral" },
+      ],
+    },
+  },
+  {
+    id: "scatter-shapes",
+    label: "Multi-series — 5 series with marker shapes",
+    category: "multiSeries",
+    payload: {
+      title: "Price vs rating by category",
+      xlabel: "Price ($)",
+      ylabel: "Rating",
+      shapes: true,
+      series: ["Books", "Games", "Tools", "Music", "Toys"].map((name, s) => ({
+        name,
+        data: range(14).map((i) => ({
+          x: Math.round(20 + s * 18 + (det(110 + s, i) - 0.5) * 30),
+          y: Math.round((3.2 + (s % 3) * 0.45 + (det(111 + s, i) - 0.5) * 1.6) * 10) / 10,
+        })),
+      })),
+    },
+  },
 ];

@@ -15,7 +15,10 @@ describe("widget registry", () => {
     expect(names).toEqual([
       "bar-chart",
       "dashboard",
+      "distribution",
+      "funnel",
       "heatmap",
+      "info-card",
       "line-chart",
       "map",
       "pie-chart",
@@ -23,6 +26,7 @@ describe("widget registry", () => {
       "scatter-chart",
       "stat-panel",
       "table",
+      "timeline",
       "treemap",
     ]);
   });

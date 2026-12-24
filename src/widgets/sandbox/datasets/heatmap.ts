@@ -116,4 +116,102 @@ export const heatmapDatasets: Dataset<HeatmapPayload>[] = [
       midpoint: 0,
     },
   },
+  {
+    id: "heatmap-cohort-retention",
+    label: "Cohort — monthly retention, weighted average",
+    category: "medium",
+    payload: cohortRetention(),
+  },
+  {
+    id: "heatmap-cohort-nrr",
+    label: "Cohort — net revenue retention above 100%, no sizes",
+    category: "edgeLabels",
+    payload: {
+      title: "Net revenue retention by signup quarter",
+      mode: "cohort",
+      xLabels: ["Q0", "Q1", "Q2", "Q3", "Q4"],
+      yLabels: ["2025 Q3", "2025 Q4", "2026 Q1", "2026 Q2", "2026 Q3"],
+      cells: [
+        [100, 104, 109, 113, 118],
+        [100, 101, 106, 110],
+        [100, 97, 99],
+        [100, 103],
+        [100],
+      ].flatMap((row, y) => row.map((value, x) => ({ x, y, value }))),
+      xlabel: "Quarters since signup",
+      ylabel: "Signup quarter",
+    },
+  },
+  {
+    id: "heatmap-calendar-year",
+    label: "Calendar — a year of daily commits",
+    category: "large",
+    payload: calendarYear(),
+  },
+  {
+    id: "heatmap-calendar-gaps",
+    label: "Calendar — 10 weeks, diverging vs plan, missing days",
+    category: "negatives",
+    payload: {
+      title: "Daily orders vs plan",
+      mode: "calendar",
+      valueLabel: "orders vs plan",
+      scale: "diverging",
+      midpoint: 0,
+      weekStart: "sunday",
+      days: dayRange("2026-09-06", 70)
+        // A collection outage: those days are absent, not zero.
+        .filter((_, i) => i < 30 || i > 33)
+        .map((date, i) => ({ date, value: Math.round(Math.sin(i / 4) * 40 + (det(91, i) - 0.5) * 30) })),
+    },
+  },
 ];
+
+// A triangular retention table: each monthly cohort decays at its own pace and
+// has only lived through the months since it signed up.
+function cohortRetention(): HeatmapPayload {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"];
+  const sizes = [1840, 2120, 1960, 2410, 2780, 2350, 3010, 3320, 2890, 3540];
+  const periods = months.length;
+  const cells: HeatmapPayload["cells"] = [];
+  months.forEach((_, y) => {
+    const floor = 18 + (y % 4) * 2.5;
+    for (let x = 0; x < periods - y; x++) {
+      const value = x === 0 ? 100 : floor + (100 - floor) * Math.exp(-0.9 * x) - x * 0.4;
+      cells.push({ x, y, value: Math.round(value * 10) / 10 });
+    }
+  });
+  return {
+    title: "Monthly retention by signup cohort, 2026",
+    mode: "cohort",
+    xLabels: Array.from({ length: periods }, (_, i) => `M${i}`),
+    yLabels: months.map((m) => `${m} 2026`),
+    cohortSizes: sizes,
+    cells,
+    xlabel: "Months since signup",
+    ylabel: "Signup cohort",
+  };
+}
+
+/** `n` consecutive ISO dates from `start`. */
+function dayRange(start: string, n: number): string[] {
+  const t0 = Date.parse(`${start}T00:00:00Z`);
+  return Array.from({ length: n }, (_, i) => new Date(t0 + i * 86_400_000).toISOString().slice(0, 10));
+}
+
+function calendarYear(): HeatmapPayload {
+  const days = dayRange("2025-11-17", 365).map((date, i) => {
+    const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
+    const weekend = dow === 0 || dow === 6;
+    const base = weekend ? 1 : 7;
+    const burst = Math.floor(i / 7) % 9 === 4 ? 9 : 0;
+    return { date, value: Math.max(0, Math.round(base + burst + (det(57, i) - 0.4) * 8)) };
+  });
+  return {
+    title: "Commits per day, last 12 months",
+    mode: "calendar",
+    valueLabel: "commits",
+    days,
+    followUps: ["What shipped that week?", "Who committed most?"],
+  };
+}

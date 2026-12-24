@@ -29,6 +29,11 @@ import {
 import { chartLabel, countOf } from "../shared/chart-label.js";
 import { toCsv, copyText, copySvgAsPng } from "../shared/export-utils.js";
 import { useLegendState } from "../shared/legend-state.js";
+import { referenceHeadroom, referenceMarks } from "../shared/ReferenceLayer.js";
+import { SeriesBarView } from "./SeriesBarView.js";
+import { WaterfallView } from "./WaterfallView.js";
+import { useMarkMenu } from "../shared/MarkMenu.js";
+import { ActiveDatumProbe, useChartKeyActivation, type ActiveDatum } from "../shared/chart-activation.js";
 
 const BAR_RADIUS = 7;
 const BAR_SIZE = 26;
@@ -93,15 +98,55 @@ function ActiveBandBridge({
   return null;
 }
 
+/**
+ * `render_bar_chart` draws three shapes: single-series `data` (the original
+ * pill-mode chart, unchanged), multi-series `series` (grouped, stacked,
+ * percent, with optional line marks), and `variant: "waterfall"` over `data`.
+ * The schema makes `data` and `series` mutually exclusive; a tile that
+ * reached here carries one or the other.
+ */
 export function BarChartView({ payload }: { payload: BarChartPayload }) {
+  if (payload.series) return <SeriesBarView payload={payload} series={payload.series} />;
+  if (payload.variant === "waterfall") return <WaterfallView payload={payload} data={payload.data ?? []} />;
+  return <SingleBarView payload={payload} data={payload.data ?? []} />;
+}
+
+function SingleBarView({
+  payload,
+  data,
+}: {
+  payload: BarChartPayload;
+  data: readonly BarDatum[];
+}) {
   const tokens = useTheme();
   const { focused, muted, setFocused, toggleMute, opacityFor } =
     useLegendState({ unfocusedOpacity: 0.32 });
   const canvasRef = useRef<HTMLDivElement>(null);
+  const probe = useRef<ActiveDatum | null>(null);
   // Defaults mirror the render_bar_chart handler, for the tile path where no
   // handler ran. See the note atop shared/payloads.ts.
-  const { title, data, orientation = "vertical", xlabel, ylabel } = payload;
+  const { title, orientation = "vertical", xlabel, ylabel, reference } = payload;
   const isHorizontal = orientation === "horizontal";
+  // With drill-down a bar opens the follow-up menu and muting stays on the
+  // legend, so one click never does two things; without it a bar click mutes,
+  // as before.
+  const menu = useMarkMenu(title, payload.followUps);
+  const openBar = menu.open
+    ? (i: number, at: { x: number; y: number }) => {
+        const d = data[i];
+        if (d) menu.open?.({ label: d.label, value: fmtNumber(d.value) }, at);
+      }
+    : null;
+  useChartKeyActivation(
+    canvasRef,
+    probe,
+    openBar &&
+      ((datum, at) => {
+        const d = datum as BarDatum;
+        const i = data.indexOf(d);
+        openBar(i >= 0 ? i : data.findIndex((x) => x.label === d.label), at);
+      }),
+  );
 
   const copyCsv = () =>
     copyText(
@@ -266,7 +311,9 @@ export function BarChartView({ payload }: { payload: BarChartPayload }) {
                   // (two rows of it when they stagger), and (with the numeric
                   // axis hidden) left room for rotated category labels that
                   // would otherwise clip at the edge.
-                  top: !isHorizontal && pillMode ? (staggerValueLabels ? 38 : 24) : 8,
+                  top:
+                    (!isHorizontal && pillMode ? (staggerValueLabels ? 38 : 24) : 8) +
+                    referenceHeadroom(reference),
                   right: isHorizontal && pillMode ? endLabelMargin : 16,
                   bottom: 8,
                   left: !isHorizontal && pillMode && needsRotation ? 28 : 8,
@@ -274,6 +321,7 @@ export function BarChartView({ payload }: { payload: BarChartPayload }) {
                 barCategoryGap="24%"
               >
                 <ActiveBandBridge data={data} onFocus={setFocused} />
+                <ActiveDatumProbe into={probe} />
                 <CartesianGrid
                   strokeDasharray="2 5"
                   stroke={tokens.chartLines.grid}
@@ -345,6 +393,7 @@ export function BarChartView({ payload }: { payload: BarChartPayload }) {
                     strokeWidth={1.5}
                   />
                 )}
+                {referenceMarks(reference, tokens, { swapped: isHorizontal })}
                 <Tooltip
                   cursor={false}
                   content={(props) => {
@@ -388,7 +437,10 @@ export function BarChartView({ payload }: { payload: BarChartPayload }) {
                   minPointSize={3}
                   background={lane}
                   isAnimationActive={false}
-                  onClick={(_, i) => toggleMute(i)}
+                  onClick={(_, i, e) =>
+                    openBar ? openBar(i, { x: e.clientX, y: e.clientY }) : toggleMute(i)
+                  }
+                  style={openBar ? { cursor: "pointer" } : undefined}
                   // Recharts 3 deprecates <Cell>; per-bar fill/opacity render
                   // through a custom shape instead.
                   // Recharts hands the shape its own computed bar geometry and
@@ -436,6 +488,7 @@ export function BarChartView({ payload }: { payload: BarChartPayload }) {
           onToggleMute={toggleMute}
         />
       </div>
+      {menu.element}
     </div>
   );
 }
