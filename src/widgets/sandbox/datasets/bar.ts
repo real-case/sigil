@@ -105,6 +105,25 @@ export const barDatasets: Dataset<BarChartPayload>[] = [
     },
   },
   {
+    id: "bar-edge-wide-letters",
+    label: "Edge — capitals and Cyrillic",
+    category: "edgeLabels",
+    payload: {
+      title: "Orders by warehouse",
+      orientation: "vertical",
+      xlabel: "Warehouse",
+      ylabel: "Orders",
+      data: [
+        { label: "ЩЁЛКОВСКОЕ ШОССЕ", value: 1_284_300 },
+        { label: "WYOMING MWM", value: 962_750 },
+        { label: "Широкая Щель", value: 731_400 },
+        { label: "Illinois", value: 540_120 },
+        { label: "ЖМЕРИНКА", value: 318_900 },
+        { label: "Lille", value: 96_480 },
+      ],
+    },
+  },
+  {
     id: "bar-negatives-mixed",
     label: "Negatives — YoY deltas",
     category: "negatives",

@@ -94,7 +94,7 @@ export function ValueLegend({
               ) : (
                 <span className="sigil-leg-sw" aria-hidden="true" />
               )}
-              <span className="sigil-leg-name">{item.name}</span>
+              <span className="sigil-leg-name" title={item.name}>{item.name}</span>
               <span className="sigil-leg-val">
                 {item.value}
                 {item.suffix !== undefined && (

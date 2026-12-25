@@ -2,7 +2,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Treemap, ResponsiveContainer, Tooltip } from "recharts";
 import type { TreemapPayload, TreemapNode } from "../../shared/payloads.js";
 import { useTheme, type ChartDesignTokens, seriesColor } from "../shared/theme.js";
-import { fmtNumber } from "../shared/chart-text.js";
+import { fmtCompact, fmtNumber } from "../shared/chart-text.js";
+import { fitText, measureText, useFontLoads } from "../shared/fit-text.js";
 import { inkOn } from "../shared/ink.js";
 import { useRovingFocus, type RovingFocus } from "../shared/roving-focus.js";
 import { Toolbar, ToolbarButton, CsvIcon, PngIcon } from "../shared/Toolbar.js";
@@ -11,10 +12,9 @@ import { EmptyState } from "../shared/EmptyState.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
 import { toCsv, copyText, copySvgAsPng, type CsvCell } from "../shared/export-utils.js";
 
-const MIN_NAME_WIDTH = 40;
-const MIN_NAME_HEIGHT = 20;
-const MIN_VALUE_WIDTH = 60;
-const MIN_VALUE_HEIGHT = 30;
+const LABEL_INSET = 8;
+const MIN_NAME_HEIGHT = 22;
+const MIN_VALUE_HEIGHT = 38;
 const DIMMED_OPACITY = 0.3;
 
 interface RechartsTreemapNode {
@@ -147,8 +147,23 @@ function NodeContent({
   // root (depth 0) are groups.
   const isLeaf = !(children && children.length > 0);
   const isGroup = !isLeaf && depth >= 1;
-  const showName = isLeaf && width >= MIN_NAME_WIDTH && height >= MIN_NAME_HEIGHT;
-  const showValue = isLeaf && width >= MIN_VALUE_WIDTH && height >= MIN_VALUE_HEIGHT;
+  const room = width - 2 * LABEL_INSET;
+  const nameStyle = {
+    fontFamily: tokens.typography.family.sans,
+    fontSize: tokens.typography.scale.label.fontSize,
+    fontWeight: 500,
+  };
+  const valueStyle = {
+    fontFamily: tokens.typography.family.mono,
+    fontSize: tokens.typography.scale.tick.fontSize,
+    fontVariantNumeric: "tabular-nums",
+  };
+  const shownName = isLeaf && height >= MIN_NAME_HEIGHT ? fitText(name, room, nameStyle) : "";
+  // Half a number is a wrong number: it is drawn whole or not at all.
+  const shownValue =
+    shownName && height >= MIN_VALUE_HEIGHT && value !== undefined
+      ? [fmtNumber(value), fmtCompact(value)].find((text) => measureText(text, valueStyle) <= room)
+      : undefined;
   const opacity =
     selectedName === null || selectedName === name ? 1 : DIMMED_OPACITY;
 
@@ -168,34 +183,26 @@ function NodeContent({
         stroke={isGroup ? tokens.surfaces.bg : "transparent"}
         strokeWidth={isGroup ? (depth === 1 ? 6 : 3) : 0}
       />
-      {showName && (
+      {shownName && (
         <text
-          x={x + 8}
+          x={x + LABEL_INSET}
           y={y + 16}
           fill={ink}
           stroke="none" // Recharts sets a white one on the group around every tile.
-          style={{
-            fontFamily: tokens.typography.family.sans,
-            fontSize: tokens.typography.scale.label.fontSize,
-            fontWeight: 500,
-          }}
+          style={nameStyle}
         >
-          {name}
+          {shownName}
         </text>
       )}
-      {showValue && value !== undefined && (
+      {shownValue && (
         <text
-          x={x + 8}
+          x={x + LABEL_INSET}
           y={y + 32}
           fill={ink}
           stroke="none" // Recharts sets a white one on the group around every tile.
-          style={{
-            fontFamily: tokens.typography.family.mono,
-            fontSize: tokens.typography.scale.tick.fontSize,
-            fontVariantNumeric: "tabular-nums",
-          }}
+          style={valueStyle}
         >
-          {fmtNumber(value)}
+          {shownValue}
         </text>
       )}
     </>
@@ -240,6 +247,7 @@ export function TreemapView({ payload }: { payload: TreemapPayload }) {
   const tokens = useTheme();
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  useFontLoads();
   const { title, data } = payload;
 
   // Every hook stays above the empty-payload return: a payload that arrives

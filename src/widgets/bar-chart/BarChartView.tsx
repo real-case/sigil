@@ -27,6 +27,10 @@ import {
   fmtShare,
 } from "../shared/chart-text.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
+import { CategoryTick } from "../shared/CategoryTick.js";
+import { fitText, measureText, useFontLoads } from "../shared/fit-text.js";
+import { layoutCategoryAxis, layoutColumnLabels } from "../shared/label-layout.js";
+import { useContainerWidth } from "../shared/use-container-width.js";
 import { toCsv, copyText, copySvgAsPng } from "../shared/export-utils.js";
 import { useLegendState } from "../shared/legend-state.js";
 import { referenceHeadroom, referenceMarks } from "../shared/ReferenceLayer.js";
@@ -38,29 +42,20 @@ import { ActiveDatumProbe, useChartKeyActivation, type ActiveDatum } from "../sh
 const BAR_RADIUS = 7;
 const BAR_SIZE = 26;
 const ROW_HEIGHT = 62;
-const ROTATE_AFTER_ITEMS = 6;
-const ROTATE_AFTER_LABEL_LEN = 7;
-const HORIZONTAL_LABEL_MAX = 16;
-// Vertical (category-on-X) ticks: truncate so rotated labels stay readable and
-// don't overrun the plot. Wider cap when straight, tighter when rotated.
-const VERTICAL_LABEL_MAX_STRAIGHT = 12;
-const VERTICAL_LABEL_MAX_ROTATED = 16;
-// Compact end labels on vertical bars once columns get narrow or numbers long,
-// so neighbouring labels don't collide.
-const VERTICAL_COMPACT_AFTER_ITEMS = 8;
-const VERTICAL_COMPACT_AFTER_MAX = 100_000;
-// Readability tiers for dense vertical charts. Past DENSE the bands get
-// narrower than a compact value label, so labels stagger across two rows and
-// category ticks tighten (smaller, steeper, shorter). Past VALUE_LABELS_MAX
-// even staggered labels collide — the legend and tooltip carry the values.
-const DENSE_AFTER_ITEMS = 12;
-const VALUE_LABELS_MAX_ITEMS = 24;
-const MAX_VISIBLE_CATEGORY_TICKS = 20;
-const VERTICAL_LABEL_MAX_DENSE = 10;
-const STAGGER_LIFT = 13;
-
-const truncateLabel = (s: string, max: number): string =>
-  s.length <= max ? s : `${s.slice(0, max - 1)}…`;
+/** A row lower than this has no room for its name. */
+const ROW_NAME_MIN = 17;
+const ROW_NAMES_MAX_PX = 168;
+/** The names of the rows never take more of the chart than this. */
+const ROW_NAMES_MAX_SHARE = 0.42;
+const ROW_NAMES_GAP = 10;
+const VALUE_AXIS_WIDTH = 48;
+const PLOT_HEIGHT = 360;
+const SIDE_MARGIN = 8;
+const COLUMN_LABEL_OFFSET = 8;
+/** With more columns than this the labels are noise: the legend and tooltip carry the values. */
+const COLUMN_LABELS_MAX = 24;
+const CATEGORY_GAP = 0.24;
+const ROW_LABEL_OFFSET = 10;
 
 function colorFor(
   datum: { color?: string },
@@ -122,6 +117,8 @@ function SingleBarView({
   const { focused, muted, setFocused, toggleMute, opacityFor } =
     useLegendState({ unfocusedOpacity: 0.32 });
   const canvasRef = useRef<HTMLDivElement>(null);
+  const width = useContainerWidth(canvasRef);
+  useFontLoads();
   const probe = useRef<ActiveDatum | null>(null);
   // Defaults mirror the render_bar_chart handler, for the tile path where no
   // handler ran. See the note atop shared/payloads.ts.
@@ -162,23 +159,10 @@ function SingleBarView({
     await copySvgAsPng(svg as SVGSVGElement, "bar-chart", tokens.surfaces.bg);
   };
 
-  const {
-    total,
-    maxValue,
-    pillMode,
-    hasMixedSign,
-    needsRotation,
-    horizontalYAxisWidth,
-    endLabelMargin,
-  } = useMemo(() => {
+  const { total, maxValue, pillMode, hasMixedSign } = useMemo(() => {
     const max = data.reduce((m, d) => Math.max(m, d.value), 0);
     const anyNegative = data.some((d) => d.value < 0);
     const anyPositive = data.some((d) => d.value > 0);
-    const longestLabel = data.reduce((m, d) => Math.max(m, d.label.length), 0);
-    const longestValue = data.reduce(
-      (m, d) => Math.max(m, fmtNumber(d.value).length),
-      0,
-    );
     return {
       total: data.reduce((sum, d) => sum + d.value, 0),
       maxValue: max,
@@ -187,16 +171,8 @@ function SingleBarView({
       // back to a numeric axis + zero line, where lanes would mislead.
       pillMode: !anyNegative && max > 0,
       hasMixedSign: anyNegative && anyPositive,
-      needsRotation:
-        !isHorizontal &&
-        (data.length > ROTATE_AFTER_ITEMS || longestLabel > ROTATE_AFTER_LABEL_LEN),
-      horizontalYAxisWidth: Math.max(
-        56,
-        Math.min(28 + Math.min(longestLabel, HORIZONTAL_LABEL_MAX) * 7.5, 176),
-      ),
-      endLabelMargin: Math.max(40, Math.min(longestValue * 7.8 + 12, 96)),
     };
-  }, [data, isHorizontal]);
+  }, [data]);
 
   if (data.length === 0) {
     return (
@@ -211,30 +187,12 @@ function SingleBarView({
 
   const chartHeight = isHorizontal
     ? Math.max(220, Math.min(data.length * ROW_HEIGHT + 16, 560))
-    : 360;
-
-  const compactEndLabels =
-    !isHorizontal &&
-    (data.length > VERTICAL_COMPACT_AFTER_ITEMS ||
-      maxValue >= VERTICAL_COMPACT_AFTER_MAX);
-  const endLabelText = (v: number) =>
-    compactEndLabels ? fmtCompact(v) : fmtNumber(v);
-
-  const dense = !isHorizontal && data.length > DENSE_AFTER_ITEMS;
-  const showValueLabels =
-    pillMode && (isHorizontal || data.length <= VALUE_LABELS_MAX_ITEMS);
-  const staggerValueLabels = dense && showValueLabels;
-  // Cap visible category ticks; hidden bars stay reachable via tooltip/legend.
-  const categoryInterval =
-    !isHorizontal && data.length > MAX_VISIBLE_CATEGORY_TICKS
-      ? Math.ceil(data.length / MAX_VISIBLE_CATEGORY_TICKS) - 1
-      : 0;
+    : PLOT_HEIGHT;
 
   const tickStyle = tickTextStyle(tokens);
   const categoryStyle = categoryTextStyle(tokens);
   const valueAxisLabel = (isHorizontal ? xlabel : ylabel) ?? "value";
   const caption = [xlabel, ylabel].filter(Boolean).join(" · ");
-
   const endLabelStyle = {
     fontFamily: tokens.typography.family.mono,
     fontSize: isHorizontal ? 13 : 12,
@@ -243,30 +201,43 @@ function SingleBarView({
     fill: tokens.texts.primary,
   };
 
-  // Dense vertical charts: alternate labels between two rows so neighbours
-  // with similar heights don't run together ("2.7K2.6K").
-  const renderStaggeredLabel = (props: unknown) => {
-    const { x, y, width, index, value } = props as {
-      x?: number | string;
-      y?: number | string;
-      width?: number | string;
-      index?: number;
-      value?: number | string;
-    };
-    if (value == null || x == null || y == null) return null;
-    const cx = Number(x) + Number(width ?? 0) / 2;
-    const lift = (index ?? 0) % 2 === 1 ? STAGGER_LIFT : 0;
-    return (
-      <text
-        x={cx}
-        y={Number(y) - 8 - lift}
-        textAnchor="middle"
-        style={endLabelStyle}
-      >
-        {endLabelText(Number(value))}
-      </text>
-    );
-  };
+  // Vertical pill mode needs headroom for the labels on top of the bars.
+  const top = (!isHorizontal && pillMode ? 24 : 8) + referenceHeadroom(reference);
+  const names = data.map((d) => d.label);
+  const nameOf = (index: number) => names[index] ?? "";
+
+  const columns = isHorizontal
+    ? null
+    : layoutCategoryAxis({
+        names,
+        width,
+        left: SIDE_MARGIN + (pillMode ? 0 : VALUE_AXIS_WIDTH),
+        right: SIDE_MARGIN,
+        font: categoryStyle,
+      });
+  const rowNamesPx = Math.min(ROW_NAMES_MAX_PX, width * ROW_NAMES_MAX_SHARE);
+  const rowTexts = isHorizontal ? names.map((name) => fitText(name, rowNamesPx, categoryStyle)) : [];
+  const rowNamesWidth = Math.max(0, ...rowTexts.map((text) => measureText(text, categoryStyle)));
+  // Every row keeps its bar; where rows are too low, only some keep the name.
+  const rowStep = Math.ceil((ROW_NAME_MIN * data.length) / chartHeight);
+
+  const columnBand = (width - 2 * SIDE_MARGIN - (columns?.lead ?? 0)) / data.length;
+  const valueLabels = !pillMode || (columns && data.length > COLUMN_LABELS_MAX)
+    ? []
+    : columns
+      ? layoutColumnLabels({
+          values: data.map((d) => d.value),
+          formats: [fmtNumber, fmtCompact],
+          band: columnBand,
+          columnWidth: Math.min(BAR_SIZE, columnBand * (1 - 2 * CATEGORY_GAP)),
+          plotHeight: PLOT_HEIGHT - top - SIDE_MARGIN - columns.height,
+          offset: COLUMN_LABEL_OFFSET,
+          font: endLabelStyle,
+        })
+      : data.map((d, i) => (i % rowStep === 0 ? fmtNumber(d.value) : ""));
+  const rowLabelsWidth = isHorizontal
+    ? Math.max(0, ...valueLabels.map((text) => measureText(text, endLabelStyle)))
+    : 0;
 
   const legendItems = data.map((d, i) => ({
     name: d.label,
@@ -307,18 +278,12 @@ function SingleBarView({
                 data={data}
                 layout={isHorizontal ? "vertical" : "horizontal"}
                 margin={{
-                  // Vertical pill mode needs headroom for on-top value labels
-                  // (two rows of it when they stagger), and (with the numeric
-                  // axis hidden) left room for rotated category labels that
-                  // would otherwise clip at the edge.
-                  top:
-                    (!isHorizontal && pillMode ? (staggerValueLabels ? 38 : 24) : 8) +
-                    referenceHeadroom(reference),
-                  right: isHorizontal && pillMode ? endLabelMargin : 16,
-                  bottom: 8,
-                  left: !isHorizontal && pillMode && needsRotation ? 28 : 8,
+                  top,
+                  right: SIDE_MARGIN + (rowLabelsWidth > 0 ? ROW_LABEL_OFFSET + rowLabelsWidth : 0),
+                  bottom: SIDE_MARGIN,
+                  left: SIDE_MARGIN + (columns?.lead ?? 0),
                 }}
-                barCategoryGap="24%"
+                barCategoryGap={`${CATEGORY_GAP * 100}%`}
               >
                 <ActiveBandBridge data={data} onFocus={setFocused} />
                 <ActiveDatumProbe into={probe} />
@@ -342,13 +307,19 @@ function SingleBarView({
                     <YAxis
                       type="category"
                       dataKey="label"
-                      width={horizontalYAxisWidth}
-                      tick={categoryStyle}
+                      width={Math.ceil(rowNamesWidth) + ROW_NAMES_GAP}
+                      tick={({ x, y, index }) => (
+                        <CategoryTick
+                          x={Number(x)}
+                          y={Number(y)}
+                          text={index % rowStep === 0 ? rowTexts[index] ?? "" : ""}
+                          name={nameOf(index)}
+                          side="left"
+                          style={categoryStyle}
+                        />
+                      )}
                       axisLine={false}
                       tickLine={false}
-                      tickFormatter={(v: string) =>
-                        truncateLabel(v, HORIZONTAL_LABEL_MAX)
-                      }
                       interval={0}
                     />
                   </>
@@ -357,23 +328,20 @@ function SingleBarView({
                     <XAxis
                       type="category"
                       dataKey="label"
-                      tick={dense ? { ...categoryStyle, fontSize: 12 } : categoryStyle}
+                      tick={({ x, y, index }) => (
+                        <CategoryTick
+                          x={Number(x)}
+                          y={Number(y)}
+                          text={columns?.texts[index] ?? ""}
+                          name={nameOf(index)}
+                          tilt={columns?.tilt}
+                          style={categoryStyle}
+                        />
+                      )}
                       axisLine={false}
                       tickLine={false}
-                      interval={categoryInterval}
-                      tickFormatter={(v: string) =>
-                        truncateLabel(
-                          v,
-                          dense
-                            ? VERTICAL_LABEL_MAX_DENSE
-                            : needsRotation
-                              ? VERTICAL_LABEL_MAX_ROTATED
-                              : VERTICAL_LABEL_MAX_STRAIGHT,
-                        )
-                      }
-                      height={needsRotation ? (dense ? 74 : 88) : 34}
-                      angle={needsRotation ? (dense ? -45 : -35) : 0}
-                      textAnchor={needsRotation ? "end" : "middle"}
+                      interval={0}
+                      height={columns?.height}
                     />
                     <YAxis
                       type="number"
@@ -382,7 +350,7 @@ function SingleBarView({
                       tick={tickStyle}
                       axisLine={false}
                       tickLine={false}
-                      width={48}
+                      width={VALUE_AXIS_WIDTH}
                     />
                   </>
                 )}
@@ -462,18 +430,15 @@ function SingleBarView({
                     );
                   }}
                 >
-                  {showValueLabels &&
-                    (staggerValueLabels ? (
-                      <LabelList dataKey="value" content={renderStaggeredLabel} />
-                    ) : (
-                      <LabelList
-                        dataKey="value"
-                        position={isHorizontal ? "right" : "top"}
-                        offset={isHorizontal ? 10 : 8}
-                        formatter={(v: unknown) => endLabelText(Number(v))}
-                        style={endLabelStyle}
-                      />
-                    ))}
+                  {pillMode && (
+                    <LabelList
+                      // The index, so that each bar finds the text laid out for it.
+                      valueAccessor={(_, index) => valueLabels[index]}
+                      position={isHorizontal ? "right" : "top"}
+                      offset={isHorizontal ? ROW_LABEL_OFFSET : COLUMN_LABEL_OFFSET}
+                      style={endLabelStyle}
+                    />
+                  )}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
