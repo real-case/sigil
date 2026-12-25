@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fmtTick } from "../widgets/shared/chart-text.js";
 import { fitText, measureText } from "../widgets/shared/fit-text.js";
-import { keepClear, layoutCategoryAxis, layoutColumnLabels, layoutRowAxis, packRows } from "../widgets/shared/label-layout.js";
+import { keepClear, layoutCategoryAxis, layoutColumnLabels, layoutRowAxis, layoutTopHeaders, packRows } from "../widgets/shared/label-layout.js";
 
 // Without a canvas every letter counts 0.6 em wide, so 10 px text is 6 px a letter.
 const font = { fontFamily: "sans-serif", fontSize: 10 };
@@ -138,5 +138,39 @@ describe("fmtTick", () => {
   it("never writes two ticks of one axis the same way", () => {
     const ticks = [0.00005, 0.0001, 0.25, 0.5, 15_000, 999_999, 1_125_000, 1_250_000];
     expect(ticks.map(fmtTick)).toEqual(["0.00005", "0.0001", "0.25", "0.5", "15,000", "999,999", "1.125M", "1.25M"]);
+  });
+});
+
+describe("layoutTopHeaders", () => {
+  const headers = (list: string[], width: number, minBand = 0) => layoutTopHeaders({ names: list, width, minBand, font });
+
+  it("keeps headers level while each fits its column, or the least width of one", () => {
+    expect(headers(names(5, "Q1"), 100)).toMatchObject({ tilt: 0, overhang: 0, texts: names(5, "Q1") });
+    expect(headers(names(20, "Q1"), 100, 40).tilt).toBe(0);
+  });
+
+  it("thins tilted headers out instead of printing them over each other", () => {
+    const { tilt, texts } = headers(names(24, "12:00"), 220);
+    expect(tilt).toBe(45);
+    const drawn = texts.flatMap((t, i) => (t ? [i] : []));
+    expect(drawn.length).toBeGreaterThan(4);
+    expect(drawn.length).toBeLessThan(24);
+  });
+
+  it("runs no header past the room left for it", () => {
+    for (const width of [150, 300, 600]) {
+      const { texts, overhang } = headers(names(6, "partner-integration-production"), width);
+      const band = (width - overhang) / 6;
+      texts.forEach((t, i) => {
+        if (t) expect(band * (i + 0.5) + measureText(t, font) * Math.SQRT1_2).toBeLessThanOrEqual(width);
+      });
+    }
+  });
+});
+
+describe("measureText", () => {
+  it("counts what CSS adds: capitals and letter spacing", () => {
+    expect(measureText("abc", { ...font, letterSpacing: "0.1em" })).toBeCloseTo(21);
+    expect(measureText("ß", { ...font, textTransform: "uppercase" })).toBeCloseTo(12);
   });
 });

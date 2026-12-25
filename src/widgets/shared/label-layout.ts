@@ -14,6 +14,8 @@ const MAX_TILTED_PX = 112;
 /** The furthest the plot moves right to make room for the first tilted name. */
 const MAX_LEAD = 40;
 const AXIS_PADDING = 14;
+/** The most a matrix gives up for the tilted header of its last column. */
+const MAX_OVERHANG_SHARE = 0.25;
 
 export interface CategoryAxisLayout {
   /** Degrees the names are tilted by; 0 keeps them level. */
@@ -77,12 +79,61 @@ export function layoutCategoryAxis({
   };
 }
 
+export interface TopHeaderLayout {
+  /** Degrees the headers are tilted by; 0 keeps them level. */
+  tilt: number;
+  /** Height the headers take above the columns. */
+  height: number;
+  /** Room to leave right of the columns for the last tilted header. */
+  overhang: number;
+  /** The header to draw for each column; empty where none is drawn. */
+  texts: string[];
+}
+
+const HEADER_PADDING = 12;
+
+/** Headers above the columns of a matrix. Tilted ones run up and to the right. */
+export function layoutTopHeaders({
+  names,
+  width,
+  minBand = 0,
+  font,
+}: {
+  names: readonly string[];
+  /** Width the columns may take, with whatever the headers overhang. */
+  width: number;
+  /** Columns are never narrower than this, even if the matrix then scrolls. */
+  minBand?: number;
+  font: TextFont;
+}): TopHeaderLayout {
+  const line = font.fontSize * LINE_HEIGHT;
+  const count = Math.max(1, names.length);
+  const widths = names.map((name) => measureText(name, font));
+  if (Math.max(0, ...widths) + GAP <= Math.max(minBand, width / count)) {
+    return { tilt: 0, height: Math.ceil(line + HEADER_PADDING), overhang: 0, texts: [...names] };
+  }
+  const diagonal = Math.SQRT1_2;
+  const runs = (w: number) => Math.min(w, MAX_TILTED_PX) * diagonal + line * diagonal;
+  // How far each header would run past the last column, at the widest columns.
+  const past = (band: number) => Math.max(0, ...widths.map((w, i) => runs(w) - (count - i - 0.5) * band));
+  const overhang = Math.ceil(Math.min(MAX_OVERHANG_SHARE * width, past(Math.max(minBand, width / count) * (1 - MAX_OVERHANG_SHARE))));
+  const band = Math.max(minBand, (width - overhang) / count);
+  const step = Math.max(1, Math.ceil(line / (band * diagonal)));
+  const texts = names.map((name, i) => {
+    if (i % step !== 0) return "";
+    const room = ((count - i - 0.5) * band + overhang) / diagonal - line;
+    return fitText(name, Math.min(MAX_TILTED_PX, room), font);
+  });
+  const longest = Math.max(0, ...texts.map((text) => measureText(text, font)));
+  return { tilt: 45, height: Math.ceil((longest + line) * diagonal + HEADER_PADDING), overhang, texts };
+}
+
 /** A row lower than this has no room for its name. */
 const ROW_MIN = 17;
 const MAX_ROW_NAME_PX = 168;
 /** The names of the rows never take more of the chart than this. */
 const MAX_ROW_NAME_SHARE = 0.42;
-const ROW_NAME_GAP = 10;
+export const ROW_NAME_GAP = 10;
 
 export interface RowAxisLayout {
   /** Every how many rows a name is drawn. */
