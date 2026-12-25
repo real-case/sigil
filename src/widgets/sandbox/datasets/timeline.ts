@@ -97,4 +97,14 @@ export const timelineDatasets: Dataset<TimelinePayload>[] = [
       now: "2026-11-12T16:30:00Z",
     },
   },
+  {
+    id: "timeline-max",
+    label: "Largest — 60 lanes",
+    category: "large",
+    payload: {
+      title: "Nightly jobs by host",
+      unit: "hour",
+      items: Array.from({ length: 60 }, (_, i) => ({ row: `host-${i + 1}`, start: (i * 7) % 18, end: ((i * 7) % 18) + 2 + (i % 4) })),
+    },
+  },
 ];

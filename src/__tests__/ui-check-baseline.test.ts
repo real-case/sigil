@@ -6,7 +6,7 @@ import {
   type BaselineEntry,
 } from "../../scripts/ui-check/baseline.js";
 
-const state = { widget: "table", preset: "table-large", width: 320, theme: "light", host: "none" };
+const state = { widget: "table", preset: "table-large", width: 320, theme: "light", host: "none" as const };
 const entry = (over: Partial<BaselineEntry> = {}): BaselineEntry => ({
   ...state,
   rule: "overlap",

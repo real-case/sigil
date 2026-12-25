@@ -20,3 +20,5 @@ export const GroupsOnSharedScales: Story = { args: { payload: payloadById(distri
 export const BoxPlotReleases: Story = { args: { payload: payloadById(distributionDatasets, "distribution-box-versions") } };
 export const BoxFromSummaries: Story = { args: { payload: payloadById(distributionDatasets, "distribution-box-summary") } };
 export const PreBinnedNegatives: Story = { args: { payload: payloadById(distributionDatasets, "distribution-prebinned") } };
+export const LargestHistograms: Story = { args: { payload: payloadById(distributionDatasets, "distribution-max-histogram") } };
+export const LargestBoxPlots: Story = { args: { payload: payloadById(distributionDatasets, "distribution-max-box") } };

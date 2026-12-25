@@ -132,4 +132,25 @@ export const distributionDatasets: Dataset<DistributionPayload>[] = [
       markers: [{ value: 0, label: "Break-even" }],
     },
   },
+  {
+    id: "distribution-max-histogram",
+    label: "Largest — 12 histograms",
+    category: "large",
+    payload: {
+      title: "Response time by endpoint",
+      valueLabel: "Response time (ms)",
+      groups: Array.from({ length: 12 }, (_, i) => ({ name: `endpoint-${i + 1}`, values: latency(20 + i, 120, 80 + i * 15, 0.4) })),
+    },
+  },
+  {
+    id: "distribution-max-box",
+    label: "Largest — 12 box plots",
+    category: "large",
+    payload: {
+      title: "Response time by endpoint, compared",
+      variant: "box",
+      valueLabel: "Response time (ms)",
+      groups: Array.from({ length: 12 }, (_, i) => ({ name: `endpoint-${i + 1}`, values: latency(20 + i, 120, 80 + i * 15, 0.4) })),
+    },
+  },
 ];

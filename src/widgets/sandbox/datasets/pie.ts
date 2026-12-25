@@ -139,4 +139,14 @@ export const pieDatasets: Dataset<PieChartPayload>[] = [
       ],
     },
   },
+  {
+    id: "pie-max",
+    label: "Largest — 60 slices, maxSegments 50",
+    category: "large",
+    payload: {
+      title: "Storage by bucket",
+      maxSegments: 50,
+      data: Array.from({ length: 60 }, (_, i) => ({ label: `bucket-${i + 1}`, value: 6_000 - i * 90 })),
+    },
+  },
 ];

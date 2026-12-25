@@ -208,4 +208,13 @@ export const statPanelDatasets: Dataset<StatPanelPayload>[] = [
       ],
     },
   },
+  {
+    id: "stat-max",
+    label: "Largest — 60 metrics",
+    category: "large",
+    payload: {
+      title: "Every service at a glance",
+      items: Array.from({ length: 60 }, (_, i) => ({ label: `Service ${i + 1}`, value: 100 + ((i * 37) % 900), unit: "ms", delta: ((i * 7) % 21) - 10 })),
+    },
+  },
 ];

@@ -220,6 +220,17 @@ export const lineDatasets: Dataset<LineChartPayload>[] = [
       })),
     },
   },
+  {
+    id: "line-max-facets",
+    label: "Largest — 12 small multiples",
+    category: "large",
+    payload: {
+      title: "Weekly signups by country",
+      xlabel: "Week",
+      facet: true,
+      series: range(12).map((s) => ({ name: `Country ${s + 1}`, data: ramp(80 + s, 12, 100 + s * 30, 90) })),
+    },
+  },
 ];
 
 function range(n: number): number[] {

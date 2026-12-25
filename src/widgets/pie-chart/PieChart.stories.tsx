@@ -20,3 +20,4 @@ export const MaxSegmentsRaised: Story = { args: { payload: payloadById(pieDatase
 export const Many: Story = { args: { payload: payloadById(pieDatasets, "pie-many") } };
 export const EdgeLongLabels: Story = { args: { payload: payloadById(pieDatasets, "pie-edge-labels") } };
 export const LargeImbalanced: Story = { args: { payload: payloadById(pieDatasets, "pie-large-imbalanced") } };
+export const Largest: Story = { args: { payload: payloadById(pieDatasets, "pie-max") } };

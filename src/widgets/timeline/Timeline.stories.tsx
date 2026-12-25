@@ -18,3 +18,4 @@ export const ProjectGantt: Story = { args: { payload: payloadById(timelineDatase
 export const ServiceState: Story = { args: { payload: payloadById(timelineDatasets, "timeline-state") } };
 export const NumericSprints: Story = { args: { payload: payloadById(timelineDatasets, "timeline-numeric") } };
 export const EdgeOpenEnded: Story = { args: { payload: payloadById(timelineDatasets, "timeline-edge") } };
+export const Largest: Story = { args: { payload: payloadById(timelineDatasets, "timeline-max") } };

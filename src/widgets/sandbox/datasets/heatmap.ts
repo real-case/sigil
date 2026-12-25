@@ -165,6 +165,46 @@ export const heatmapDatasets: Dataset<HeatmapPayload>[] = [
         .map((date, i) => ({ date, value: Math.round(Math.sin(i / 4) * 40 + (det(91, i) - 0.5) * 30) })),
     },
   },
+  {
+    id: "heatmap-max-rows",
+    label: "Largest — 200 rows",
+    category: "large",
+    payload: {
+      title: "Errors by host and hour",
+      xLabels: Array.from({ length: 12 }, (_, i) => `${i * 2}h`),
+      yLabels: Array.from({ length: 200 }, (_, i) => `host-${i + 1}`),
+      cells: denseGrid(71, 12, 200),
+    },
+  },
+  {
+    id: "heatmap-max-cohorts",
+    label: "Largest — 60 cohorts",
+    category: "large",
+    payload: {
+      title: "Retention by weekly signup cohort",
+      mode: "cohort",
+      xLabels: Array.from({ length: 8 }, (_, i) => `W${i}`),
+      yLabels: Array.from({ length: 60 }, (_, i) => `Week ${i + 1}`),
+      cells: Array.from({ length: 60 }, (_, y) =>
+        Array.from({ length: Math.min(8, 60 - y) }, (_, x) => ({ x, y, value: Math.round(100 * 0.8 ** x + (y % 5)) })),
+      ).flat(),
+      xlabel: "Weeks since signup",
+      ylabel: "Signup week",
+    },
+  },
+  {
+    id: "heatmap-max-years",
+    label: "Largest — calendar over ten years",
+    category: "large",
+    payload: {
+      title: "Deployments, one day a week for ten years",
+      mode: "calendar",
+      valueLabel: "deployments",
+      days: dayRange("2016-01-04", 3650)
+        .filter((_, i) => i % 7 === 0)
+        .map((date, i) => ({ date, value: Math.round(det(83, i) * 20) })),
+    },
+  },
 ];
 
 // A triangular retention table: each monthly cohort decays at its own pace and

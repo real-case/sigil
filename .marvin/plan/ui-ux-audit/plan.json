@@ -5,7 +5,7 @@
   "status": "approved",
   "version": "1.0",
   "created": "2026-12-24T11:58:43.196Z",
-  "updated": "2026-12-24T13:08:19.054Z",
+  "updated": "2026-12-24T19:05:28.383Z",
   "approved_at": "2026-12-24T12:44:50.442Z",
   "requirements": [
     {
@@ -345,7 +345,9 @@
             "FR-1",
             "FR-2"
           ],
-          "links": {}
+          "links": {
+            "spec": "ui-baseline-15-widgets"
+          }
         },
         {
           "id": "P2.T2",
@@ -358,7 +360,9 @@
             "FR-1",
             "FR-5"
           ],
-          "links": {}
+          "links": {
+            "spec": "ui-check-fake-host"
+          }
         },
         {
           "id": "P2.T3",
@@ -373,7 +377,9 @@
             "FR-1",
             "FR-4"
           ],
-          "links": {}
+          "links": {
+            "spec": "ui-check-largest-payloads"
+          }
         },
         {
           "id": "P2.T4",
@@ -388,7 +394,9 @@
           "serves": [
             "NFR-1"
           ],
-          "links": {}
+          "links": {
+            "spec": "payload-compat-pin"
+          }
         }
       ]
     },

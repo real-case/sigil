@@ -1,3 +1,4 @@
+import type { HostMode } from "../../src/widgets/sandbox/fake-host.js";
 import type { Finding } from "./detectors.js";
 
 /**
@@ -10,8 +11,8 @@ export interface State {
   preset: string;
   width: number;
   theme: string;
-  /** Simulated host mode. Only `none` until the sandbox gains a fake host. */
-  host: string;
+  /** How the simulated host treats follow-up questions. */
+  host: HostMode;
 }
 
 export interface BaselineEntry extends State {

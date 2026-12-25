@@ -18,3 +18,4 @@ export const SignupFunnel: Story = { args: { payload: payloadById(funnelDatasets
 export const VerticalPipeline: Story = { args: { payload: payloadById(funnelDatasets, "funnel-medium-vertical") } };
 export const EdgeLongLabels: Story = { args: { payload: payloadById(funnelDatasets, "funnel-edge-labels") } };
 export const DegradedGrowthAndZero: Story = { args: { payload: payloadById(funnelDatasets, "funnel-degraded-growth") } };
+export const Largest: Story = { args: { payload: payloadById(funnelDatasets, "funnel-max") } };

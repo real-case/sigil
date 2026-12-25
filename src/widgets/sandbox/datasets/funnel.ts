@@ -79,4 +79,14 @@ export const funnelDatasets: Dataset<FunnelPayload>[] = [
       ],
     },
   },
+  {
+    id: "funnel-max",
+    label: "Largest — 20 stages",
+    category: "large",
+    payload: {
+      title: "Onboarding checklist, step by step",
+      valueLabel: "users",
+      steps: Array.from({ length: 20 }, (_, i) => ({ label: `Step ${i + 1}`, value: Math.round(50_000 * 0.84 ** i) })),
+    },
+  },
 ];
