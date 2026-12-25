@@ -103,7 +103,7 @@ A tile repeats the defects of its widget. The findings here are those that tiles
 | DASH-7 | major | A table tile that scrolls sideways cannot take focus, as in TABLE-2. | `dashboard-overview` at 320 px | `axe/scrollable-region-focusable tile .sigil-table-scroll` | fixed | [#85](https://github.com/real-case/sigil/pull/85) |
 | DASH-8 | major | Node names in a sankey tile are shortened with no full version, as in SANK-1. | `dashboard-flow` at 480 px | `shortened-text tile .recharts-layer text` | open | |
 | DASH-9 | major | Funnel tiles lose the right-hand end of their percentages and drop-off text, at 768 px too. Same cause as FUN-1. | `dashboard-product-template` | `svg-cut-text tile .sigil-canvas text`, `svg-cut-text tile .sigil-mark text` | fixed | [#90](https://github.com/real-case/sigil/pull/90) |
-| DASH-10 | minor | Marker labels of a timeline tile and month names of a calendar tile overlap, as in TIME-1 and HEAT-4. | `dashboard-red-sections`, `dashboard-product-template` | `overlap tile .sigil-canvas text` | open | |
+| DASH-10 | minor | Marker labels of a timeline tile and month names of a calendar tile overlap, as in TIME-1 and HEAT-4. | `dashboard-red-sections`, `dashboard-product-template` | `overlap tile .sigil-canvas text` | fixed | [#92](https://github.com/real-case/sigil/pull/92) |
 
 ### map
 
@@ -137,8 +137,8 @@ A box plot of 12 groups, the most the schema allows, fits the budget at every wi
 
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
-| TIME-1 | major | "Now" and the label of a nearby marker are printed over each other. | `timeline-gantt`, `timeline-state` at 320 and 480 px | `overlap .sigil-canvas text` | open | |
-| TIME-2 | minor | "Now" is cut at the right edge when the current time is near the end of the scale. | `timeline-edge` at 320 px | `svg-cut-text .sigil-canvas text` | open | |
+| TIME-1 | major | "Now" and the label of a nearby marker are printed over each other. | `timeline-gantt`, `timeline-state` at 320 and 480 px | `overlap .sigil-canvas text` | fixed | [#92](https://github.com/real-case/sigil/pull/92) |
+| TIME-2 | minor | "Now" is cut at the right edge when the current time is near the end of the scale. | `timeline-edge` at 320 px | `svg-cut-text .sigil-canvas text` | fixed | [#92](https://github.com/real-case/sigil/pull/92) |
 | TIME-3 | minor | Interval names are 4.44:1 on the default blue in the light theme, just under the limit. | `timeline-minimal` | `svg-contrast .sigil-mark text` | fixed | [#86](https://github.com/real-case/sigil/pull/86) |
 | TIME-4 | critical | 60 lanes are 1,983 px high at 320 px and 1,934 px at 768 px. | `timeline-max` | `height .sigil-root` | open | |
 

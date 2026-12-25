@@ -52,6 +52,9 @@ interface StateResult {
   failure?: string;
 }
 
+/** A page keeps memory across navigations: 2 GB by the end of a full run. A fresh one gives it back. */
+const STATES_PER_PAGE = 30;
+
 /**
  * Error cards each preset shows on purpose. A widget that crashes inside a
  * dashboard tile is caught by its boundary and raises no page error, so any
@@ -272,12 +275,14 @@ async function runStates(browser: Browser, url: string, states: readonly State[]
   const results: StateResult[] = [];
   await Promise.all(
     Array.from({ length: Math.min(4, cpus().length) }, async () => {
-      const context = await newContext(browser);
-      const page = await context.newPage();
-      for (let state = queue.shift(); state; state = queue.shift()) {
-        results.push(await checkState(page, url, state));
+      while (queue.length > 0) {
+        const context = await newContext(browser);
+        const page = await context.newPage();
+        for (const state of queue.splice(0, STATES_PER_PAGE)) {
+          results.push(await checkState(page, url, state));
+        }
+        await context.close();
       }
-      await context.close();
     }),
   );
   return results;

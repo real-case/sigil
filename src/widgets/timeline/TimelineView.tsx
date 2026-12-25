@@ -11,7 +11,7 @@
 //   then to the end of the chart, and its tooltip says the end was inferred.
 // - Times print in UTC; see time-scale.ts.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { StateTone, TimelinePayload } from "../../shared/payloads.js";
 import { useTheme, seriesColor, type ChartDesignTokens } from "../shared/theme.js";
 import { ChartHeader } from "../shared/ChartHeader.js";
@@ -21,7 +21,12 @@ import { EmptyState } from "../shared/EmptyState.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
 import { useRovingFocus } from "../shared/roving-focus.js";
 import { useMarkMenu } from "../shared/MarkMenu.js";
+import { haloStyle } from "../shared/chart-text.js";
 import { inkOn } from "../shared/ink.js";
+import { CategoryTick } from "../shared/CategoryTick.js";
+import { fitText, measureText, useFontLoads } from "../shared/fit-text.js";
+import { layoutRowAxis, packRows } from "../shared/label-layout.js";
+import { useContainerWidth } from "../shared/use-container-width.js";
 import { toCsv, copyText, copySvgAsPng, type CsvCell } from "../shared/export-utils.js";
 import {
   fmtDuration,
@@ -38,31 +43,13 @@ import {
 const LANE = 30;
 const BAR = 18;
 const AXIS = 28;
-const TOP_PAD = 22;
+/** Rows above the lanes for the names of the markers, and their height. */
+const MARKER_ROWS = 3;
+const MARKER_ROW = 14;
+const MARKER_GAP = 4;
 const RIGHT_PAD = 18;
-const LABEL_MIN = 64;
-const LABEL_MAX = 180;
-const LABEL_CHAR_PX = 7;
-const LABEL_MAX_CHARS = 24;
-const BAR_TEXT_MIN = 42;
+const BAR_TEXT_INSET = 6;
 const UNSELECTED_OPACITY = 0.35;
-
-const truncate = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, max - 1)}…`);
-
-function useContainerWidth(ref: React.RefObject<HTMLElement | null>): number {
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    ro.observe(el);
-    setWidth(el.getBoundingClientRect().width);
-    return () => ro.disconnect();
-  }, [ref]);
-  return width;
-}
 
 /** Fill for a tone: the status token's text member is tuned for contrast on the surface. */
 export function toneFill(tokens: ChartDesignTokens, tone: StateTone): string {
@@ -91,9 +78,9 @@ interface TooltipState {
 
 export function TimelineView({ payload }: { payload: TimelinePayload }) {
   const tokens = useTheme();
-  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const width = useContainerWidth(containerRef);
+  const width = useContainerWidth(canvasRef);
+  useFontLoads();
   const [selected, setSelected] = useState<number | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const { title, unit, milestones } = payload;
@@ -144,19 +131,6 @@ export function TimelineView({ payload }: { payload: TimelinePayload }) {
     );
   }
 
-  const longest = rows.reduce((n, r) => Math.max(n, Math.min(r.length, LABEL_MAX_CHARS)), 0);
-  const labelW = Math.max(LABEL_MIN, Math.min(LABEL_MAX, longest * LABEL_CHAR_PX + 18));
-  const plotW = Math.max(120, width - labelW - RIGHT_PAD);
-  const xOf = (t: number) => labelW + ((t - min) / (max - min)) * plotW;
-  const laneTop = (r: number) => TOP_PAD + r * LANE;
-  const plotH = rows.length * LANE;
-  const height = TOP_PAD + plotH + AXIS;
-  const approx = Math.max(2, Math.floor(plotW / 110));
-  const ticks = kind === "date" ? timeTicks(min, max, approx) : numberTicks(min, max, approx);
-  const rowIndex = new Map(rows.map((r, i) => [r, i]));
-  const accent = tokens.series[0]!;
-  const fillOf = (r: ResolvedItem) => (r.item.state ? (colors.get(r.item.state) ?? accent) : accent);
-
   const numStyle = {
     fontFamily: tokens.typography.family.mono,
     fontSize: 11,
@@ -164,6 +138,36 @@ export function TimelineView({ payload }: { payload: TimelinePayload }) {
     fill: tokens.texts.muted,
   };
   const laneStyle = { fontFamily: tokens.typography.family.sans, fontSize: 12, fill: tokens.texts.primary };
+  const barTextStyle = { fontFamily: tokens.typography.family.sans, fontSize: 11 };
+
+  const lanes = layoutRowAxis({ names: rows, width, height: rows.length * LANE, font: laneStyle });
+  const labelW = lanes.width;
+  const plotW = Math.max(120, width - labelW - RIGHT_PAD);
+  const xOf = (t: number) => labelW + ((t - min) / (max - min)) * plotW;
+
+  // The names of the lines across all lanes, "now" among them, share the rows
+  // above the lanes, so that two close to each other are not printed as one.
+  const markers = [
+    ...(milestones ?? []).filter((m) => !m.row).map((m) => ({ x: xOf(toTime(m.at)), name: `◆ ${m.label}`, isNow: false })),
+    ...(now === undefined ? [] : [{ x: xOf(now), name: "Now", isNow: true }]),
+  ].sort((a, b) => a.x - b.x);
+  const markerFont = { ...numStyle, fontWeight: 600 };
+  const markerNames = packRows(
+    markers.map(({ x, name }) => ({ x: x + MARKER_GAP, name })),
+    MARKER_ROWS,
+    width,
+    markerFont,
+  );
+  const topPad = 8 + (1 + Math.max(-1, ...markerNames.map((m) => m.row))) * MARKER_ROW;
+  const laneTop = (r: number) => topPad + r * LANE;
+  const plotH = rows.length * LANE;
+  const height = topPad + plotH + AXIS;
+  const approx = Math.max(2, Math.floor(plotW / 110));
+  const ticks = kind === "date" ? timeTicks(min, max, approx) : numberTicks(min, max, approx);
+  const rowIndex = new Map(rows.map((r, i) => [r, i]));
+  const accent = tokens.series[0]!;
+  const fillOf = (r: ResolvedItem) => (r.item.state ? (colors.get(r.item.state) ?? accent) : accent);
+
 
   const copyCsv = () => {
     const body: CsvCell[][] = items.map((r) => [
@@ -229,12 +233,11 @@ export function TimelineView({ payload }: { payload: TimelinePayload }) {
     return out;
   };
 
-  const globalMilestones = (milestones ?? []).filter((m) => !m.row);
   const laneMilestones = (milestones ?? []).filter((m) => m.row);
   const totalSpan = fmtDuration(max - min, kind, unit);
 
   return (
-    <div className="sigil-root" ref={containerRef}>
+    <div className="sigil-root">
       <ChartHeader title={title} kpi={{ value: String(items.length), caption: `${items.length === 1 ? "interval" : "intervals"} · ${totalSpan}` }}>
         <Toolbar>
           <ToolbarButton icon={<CsvIcon />} label="Copy CSV" onAction={copyCsv} />
@@ -259,15 +262,13 @@ export function TimelineView({ payload }: { payload: TimelinePayload }) {
                 {i % 2 === 1 && (
                   <rect x={labelW} y={laneTop(i)} width={plotW} height={LANE} fill={tokens.surfaces.surfaceSunken} opacity={0.6} />
                 )}
-                <text x={labelW - 10} y={laneTop(i) + LANE / 2} textAnchor="end" dominantBaseline="central" style={laneStyle}>
-                  {truncate(r, LABEL_MAX_CHARS)}
-                </text>
+                <CategoryTick x={labelW - 10} y={laneTop(i) + LANE / 2} text={lanes.texts[i] ?? ""} name={r} side="left" style={laneStyle} />
               </g>
             ))}
             {ticks.map((t) => (
               <g key={`tick-${t.at}`}>
-                <line x1={xOf(t.at)} x2={xOf(t.at)} y1={TOP_PAD} y2={TOP_PAD + plotH} stroke={tokens.chartLines.grid} />
-                <text x={xOf(t.at)} y={TOP_PAD + plotH + 16} textAnchor="middle" style={numStyle}>
+                <line x1={xOf(t.at)} x2={xOf(t.at)} y1={topPad} y2={topPad + plotH} stroke={tokens.chartLines.grid} />
+                <text x={xOf(t.at)} y={topPad + plotH + 16} textAnchor="middle" style={numStyle}>
                   {t.label}
                 </text>
               </g>
@@ -278,7 +279,8 @@ export function TimelineView({ payload }: { payload: TimelinePayload }) {
               const w = Math.max(3, xOf(r.end) - x - (usesState ? 1 : 0));
               const y = laneTop(lane) + (LANE - BAR) / 2;
               const fill = fillOf(r);
-              const text = r.item.label ?? (usesState ? r.item.state : undefined);
+              const name = r.item.label ?? (usesState ? r.item.state : undefined) ?? "";
+              const text = fitText(name, w - 2 * BAR_TEXT_INSET, barTextStyle);
               const d = describe(r);
               return (
                 <g
@@ -299,15 +301,43 @@ export function TimelineView({ payload }: { payload: TimelinePayload }) {
                       opacity={0.35}
                     />
                   )}
-                  {text && w >= BAR_TEXT_MIN && (
+                  {text && (
                     <text
-                      x={x + 6}
+                      x={x + BAR_TEXT_INSET}
                       y={y + BAR / 2}
                       dominantBaseline="central"
                       pointerEvents="none"
-                      style={{ fontFamily: tokens.typography.family.sans, fontSize: 11, fill: inkOn(fill) }}
+                      style={{ ...barTextStyle, fill: inkOn(fill) }}
                     >
-                      {truncate(text, Math.max(2, Math.floor((w - 10) / 6.5)))}
+                      {text}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+            {markers.map((m, k) => {
+              const { text, left, row } = markerNames[k]!;
+              const color = m.isNow ? tokens.semantic.danger.text : tokens.texts.secondary;
+              return (
+                <g key={`marker-${k}`}>
+                  <title>{m.name}</title>
+                  <line
+                    x1={m.x}
+                    x2={m.x}
+                    y1={topPad - 4 - (text ? row * MARKER_ROW : 0)}
+                    y2={topPad + plotH}
+                    stroke={color}
+                    strokeWidth={m.isNow ? 1.5 : 1}
+                    strokeDasharray={m.isNow ? undefined : "4 3"}
+                    pointerEvents="none"
+                  />
+                  {text && (
+                    <text
+                      x={left}
+                      y={topPad - 8 - row * MARKER_ROW}
+                      style={{ ...numStyle, ...haloStyle(tokens), fill: color, fontWeight: m.isNow ? 600 : 400 }}
+                    >
+                      {text}
                     </text>
                   )}
                 </g>
@@ -317,45 +347,31 @@ export function TimelineView({ payload }: { payload: TimelinePayload }) {
               const lane = rowIndex.get(m.row!) ?? 0;
               const x = xOf(toTime(m.at));
               const cy = laneTop(lane) + LANE / 2;
+              // Right of its diamond, or left of it when only that side has room.
+              const right = x + 10 + measureText(m.label, numStyle) <= width;
+              const text = fitText(m.label, right ? width : x - 10 - labelW, numStyle);
               return (
-                <g key={`ms-${k}`} pointerEvents="none">
+                <g key={`ms-${k}`}>
+                  <title>{m.label}</title>
                   <path
                     d={`M ${x} ${cy - 7} l 7 7 l -7 7 l -7 -7 z`}
                     fill={tokens.texts.primary}
                     stroke={tokens.surfaces.surface}
                     strokeWidth={1.5}
                   />
-                  <text x={x + 10} y={cy - 9} style={{ ...numStyle, fill: tokens.texts.secondary }}>
-                    {m.label}
-                  </text>
+                  {text && (
+                    <text
+                      x={right ? x + 10 : x - 10}
+                      y={cy - 9}
+                      textAnchor={right ? "start" : "end"}
+                      style={{ ...numStyle, ...haloStyle(tokens), fill: tokens.texts.secondary }}
+                    >
+                      {text}
+                    </text>
+                  )}
                 </g>
               );
             })}
-            {globalMilestones.map((m, k) => {
-              const x = xOf(toTime(m.at));
-              const anchor = x > labelW + plotW * 0.8 ? "end" : "start";
-              return (
-                <g key={`gms-${k}`} pointerEvents="none">
-                  <line x1={x} x2={x} y1={TOP_PAD - 4} y2={TOP_PAD + plotH} stroke={tokens.texts.secondary} strokeDasharray="4 3" />
-                  <text x={anchor === "end" ? x - 4 : x + 4} y={TOP_PAD - 8} textAnchor={anchor} style={{ ...numStyle, fill: tokens.texts.secondary }}>
-                    ◆ {m.label}
-                  </text>
-                </g>
-              );
-            })}
-            {now !== undefined && (
-              <g pointerEvents="none">
-                <line x1={xOf(now)} x2={xOf(now)} y1={TOP_PAD - 4} y2={TOP_PAD + plotH} stroke={tokens.semantic.danger.text} strokeWidth={1.5} />
-                <text
-                  x={xOf(now) > labelW + plotW * 0.85 ? xOf(now) - 4 : xOf(now) + 4}
-                  y={TOP_PAD - 8}
-                  textAnchor={xOf(now) > labelW + plotW * 0.85 ? "end" : "start"}
-                  style={{ ...numStyle, fill: tokens.semantic.danger.text, fontWeight: 600 }}
-                >
-                  Now
-                </text>
-              </g>
-            )}
           </svg>
         )}
       </div>
