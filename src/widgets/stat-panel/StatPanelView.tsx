@@ -1,4 +1,8 @@
+import { useRef } from "react";
 import { fmtNumber, fmtPrecise } from "../shared/chart-text.js";
+import { useFontLoads } from "../shared/fit-text.js";
+import { useContainerWidth } from "../shared/use-container-width.js";
+import { columnsFor, formatValue, neededWidth, type CardMetrics } from "./card-columns.js";
 import type { StatItem, StatPanelPayload, StatStatus } from "../../shared/payloads.js";
 import { useTheme, type ChartDesignTokens } from "../shared/theme.js";
 import { Card } from "../shared/Card.js";
@@ -10,12 +14,37 @@ import { toCsv, copyText, type CsvCell } from "../shared/export-utils.js";
 import { sparkPoints, type SparkBox } from "../shared/sparkline-geometry.js";
 
 const CARD_MIN_WIDTH = 168;
+const STATUS_BORDER = 3;
+const BADGE_PADDING = 7;
+
+function cardMetrics(tokens: ChartDesignTokens): CardMetrics {
+  const { family, scale } = tokens.typography;
+  return {
+    valueFont: {
+      fontFamily: family.mono,
+      fontSize: scale.value.fontSize,
+      fontWeight: scale.value.fontWeight,
+    },
+    labelFont: labelFont(tokens),
+    badgeFont: { fontFamily: family.sans, fontSize: scale.tick.fontSize, fontWeight: 500 },
+    cardInset: 2 * tokens.spacing.lg + STATUS_BORDER + 1,
+    badgeInset: 2 * (BADGE_PADDING + 1),
+    headGap: tokens.spacing.sm,
+    gridGap: tokens.spacing.md,
+  };
+}
+
+function labelFont(tokens: ChartDesignTokens) {
+  const { family, scale } = tokens.typography;
+  return {
+    fontFamily: family.mono,
+    fontSize: scale.tick.fontSize,
+    letterSpacing: `${scale.tick.letterSpacing}em`,
+    textTransform: "uppercase" as const,
+  };
+}
 
 type DeltaTone = "success" | "danger" | "muted";
-
-function formatValue(value: string | number): string {
-  return typeof value === "number" ? fmtPrecise(value) : value;
-}
 
 function deltaTone(delta: number, higherIsBetter: boolean): DeltaTone {
   if (delta === 0) return "muted";
@@ -166,11 +195,11 @@ function StatCard({
     : 0;
 
   const labelStyle = {
-    fontFamily: tokens.typography.family.mono,
-    fontSize: tokens.typography.scale.tick.fontSize,
-    letterSpacing: `${tokens.typography.scale.tick.letterSpacing}em`,
-    textTransform: "uppercase" as const,
+    ...labelFont(tokens),
     color: tokens.texts.muted,
+    // A last resort for a word wider than the whole panel.
+    minWidth: 0,
+    overflowWrap: "anywhere" as const,
   };
 
   return (
@@ -185,7 +214,7 @@ function StatCard({
       style={{
         position: "relative",
         overflow: "hidden",
-        borderLeft: status ? `3px solid ${statusAccent(status)}` : undefined,
+        borderLeft: status ? `${STATUS_BORDER}px solid ${statusAccent(status)}` : undefined,
       }}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -203,7 +232,7 @@ function StatCard({
               style={{
                 ...badgeStyle(status),
                 flexShrink: 0,
-                padding: "1px 7px",
+                padding: `1px ${BADGE_PADDING}px`,
                 borderRadius: "var(--sigil-radius-full)",
                 fontFamily: tokens.typography.family.sans,
                 fontSize: tokens.typography.scale.tick.fontSize,
@@ -217,7 +246,7 @@ function StatCard({
         </div>
 
         <div style={{ display: "flex", alignItems: "baseline", gap: 4, flexWrap: "wrap" }}>
-          <ValueText scale="value">{formatValue(value)}</ValueText>
+          <ValueText scale="value" style={{ overflowWrap: "anywhere" }}>{formatValue(value)}</ValueText>
           {unit && (
             <span
               style={{
@@ -332,6 +361,9 @@ function StatCard({
 
 export function StatPanelView({ payload }: { payload: StatPanelPayload }) {
   const tokens = useTheme();
+  const gridRef = useRef<HTMLDivElement>(null);
+  const width = useContainerWidth(gridRef);
+  useFontLoads();
   const { title, items, columns } = payload;
 
   if (items.length === 0) {
@@ -366,9 +398,14 @@ export function StatPanelView({ payload }: { payload: StatPanelPayload }) {
     return all.length > 0 ? { min: Math.min(...all), max: Math.max(...all) } : undefined;
   })();
 
-  const gridTemplateColumns = columns
-    ? `repeat(${columns}, minmax(0, 1fr))`
-    : `repeat(auto-fit, minmax(${CARD_MIN_WIDTH}px, 1fr))`;
+  const metrics = cardMetrics(tokens);
+  const needed = Math.max(...items.map((item) => neededWidth(item, metrics)));
+  const fitting = columnsFor(
+    columns ?? items.length,
+    width,
+    columns ? needed : Math.max(needed, CARD_MIN_WIDTH),
+    metrics.gridGap,
+  );
 
   return (
     <div className="sigil-root">
@@ -378,7 +415,7 @@ export function StatPanelView({ payload }: { payload: StatPanelPayload }) {
           <ToolbarButton icon={<CsvIcon />} label="Copy CSV" onAction={copyCsv} />
         </Toolbar>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns, gap: tokens.spacing.md }}>
+      <div ref={gridRef} style={{ display: "grid", gridTemplateColumns: `repeat(${fitting}, minmax(0, 1fr))`, gap: metrics.gridGap }}>
         {items.map((item, i) => (
           <StatCard key={`${item.label}-${i}`} item={item} tokens={tokens} index={i} trendDomain={trendDomain} />
         ))}
