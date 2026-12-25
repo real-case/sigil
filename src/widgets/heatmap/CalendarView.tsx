@@ -11,7 +11,7 @@
 // - Keyboard: one tab stop for the whole calendar. Up / Down move a day (the
 //   rows are weekdays), Left / Right move a week, Home / End jump to the ends.
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { HeatmapPayload } from "../../shared/payloads.js";
 import { useTheme } from "../shared/theme.js";
 import { ChartHeader } from "../shared/ChartHeader.js";
@@ -23,6 +23,8 @@ import { useRovingFocus } from "../shared/roving-focus.js";
 import { useMarkMenu } from "../shared/MarkMenu.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
 import { fmtCompact, fmtNumber } from "../shared/chart-text.js";
+import { measureText, useFontLoads } from "../shared/fit-text.js";
+import { useContainerWidth } from "../shared/use-container-width.js";
 import { toCsv, copyText, copySvgAsPng } from "../shared/export-utils.js";
 import { calendarLayout, fmtDay, weekdayNames, type CalendarCell } from "./calendar-math.js";
 
@@ -35,21 +37,6 @@ const MIN_CELL = 10;
 const MAX_CELL = 18;
 const NO_DAYS: NonNullable<HeatmapPayload["days"]> = [];
 
-function useContainerWidth(ref: React.RefObject<HTMLElement | null>): number {
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    ro.observe(el);
-    setWidth(el.getBoundingClientRect().width);
-    return () => ro.disconnect();
-  }, [ref]);
-  return width;
-}
-
 interface TooltipState {
   cell: CalendarCell;
   x: number;
@@ -58,9 +45,9 @@ interface TooltipState {
 
 export function CalendarView({ payload }: { payload: HeatmapPayload }) {
   const tokens = useTheme();
-  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const width = useContainerWidth(containerRef);
+  const width = useContainerWidth(canvasRef);
+  useFontLoads();
   const [selected, setSelected] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const { title, valueLabel } = payload;
@@ -168,7 +155,7 @@ export function CalendarView({ payload }: { payload: HeatmapPayload }) {
   const average = layout.counted > 0 ? layout.total / layout.counted : 0;
 
   return (
-    <div className="sigil-root" ref={containerRef}>
+    <div className="sigil-root">
       <ChartHeader
         title={title}
         kpi={{
@@ -208,7 +195,13 @@ export function CalendarView({ payload }: { payload: HeatmapPayload }) {
                       {b.label}
                     </text>
                   )}
-                  {b.months.map((m) => (
+                  {b.months
+                    // The first month shown can be a week long: the next name wins.
+                    .filter((m, i, all) => {
+                      const next = all[i + 1];
+                      return !next || (next.col - m.col) * cell >= measureText(m.label, tickStyle) + 4;
+                    })
+                    .map((m) => (
                     <text
                       key={`${b.label}-${m.col}-${m.label}`}
                       x={ROW_LABEL_WIDTH + m.col * cell}

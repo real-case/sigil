@@ -68,10 +68,10 @@ Limits the check applies: 720 px high (900 px when the widget is narrower than 4
 
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
-| HEAT-1 | major | Column headers are never thinned out: 24 or 31 of them overlap below 768 px. | `heatmap-medium`, `heatmap-large` at 320 px | `overlap .sigil-canvas text` | open | |
-| HEAT-2 | major | Tilted column headers run past the top or right edge of the chart, at every width. | `heatmap-edge-labels` | `svg-cut-text .sigil-canvas text` | open | |
+| HEAT-1 | major | Column headers are never thinned out: 24 or 31 of them overlap below 768 px. | `heatmap-medium`, `heatmap-large` at 320 px | `overlap .sigil-canvas text` | fixed | [#91](https://github.com/real-case/sigil/pull/91) |
+| HEAT-2 | major | Tilted column headers run past the top or right edge of the chart, at every width. | `heatmap-edge-labels` | `svg-cut-text .sigil-canvas text` | fixed | [#91](https://github.com/real-case/sigil/pull/91) |
 | HEAT-3 | minor | The preset for the diverging scale has no Storybook story, so the catalog misses it. | `heatmap-diverging`; `src/widgets/heatmap/Heatmap.stories.tsx` | — | fixed | The pull request of phase 2, tasks P2.T2 to P2.T4 |
-| HEAT-4 | minor | Month names of the calendar run into each other when a month starts in the first weeks shown. | `heatmap-calendar-year` at 320 and 480 px | `overlap .sigil-canvas text` | open | |
+| HEAT-4 | minor | Month names of the calendar run into each other when a month starts in the first weeks shown. | `heatmap-calendar-year` at 320 and 480 px | `overlap .sigil-canvas text` | fixed | [#91](https://github.com/real-case/sigil/pull/91) |
 | HEAT-5 | minor | Values on mid-scale cohort cells have 4.0:1 to 4.4:1 contrast. | `heatmap-cohort-nrr`, `heatmap-max-cohorts` | `svg-contrast .sigil-canvas text` | fixed | [#86](https://github.com/real-case/sigil/pull/86) |
 | HEAT-6 | critical | Every row, cohort and calendar year is drawn: 1,827 px for 200 rows, whose names overlap at every width, 1,547 px for 60 cohorts and 1,531 px for ten years. | `heatmap-max-rows`, `heatmap-max-cohorts`, `heatmap-max-years` | `height .sigil-root` | open | |
 

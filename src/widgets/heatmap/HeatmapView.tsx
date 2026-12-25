@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { HeatmapPayload, HeatmapCell } from "../../shared/payloads.js";
 import { useTheme } from "../shared/theme.js";
 import { Toolbar, ToolbarButton, CsvIcon, PngIcon } from "../shared/Toolbar.js";
@@ -7,6 +7,9 @@ import { ColorScaleLegend, colorScale, scaleInk } from "../shared/color-scale.js
 import { useRovingFocus } from "../shared/roving-focus.js";
 import { useMarkMenu } from "../shared/MarkMenu.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
+import { fitText, measureText, useFontLoads } from "../shared/fit-text.js";
+import { layoutRowAxis, layoutTopHeaders, ROW_NAME_GAP } from "../shared/label-layout.js";
+import { useContainerWidth } from "../shared/use-container-width.js";
 import { toCsv, copyText, copySvgAsPng, type CsvCell } from "../shared/export-utils.js";
 import { fmtCompact, fmtPercent, fmtPrecise } from "../shared/chart-text.js";
 import { cohortAverage } from "./cohort-math.js";
@@ -15,14 +18,7 @@ import { CalendarView } from "./CalendarView.js";
 const CHART_HEIGHT = 360;
 const RIGHT_MARGIN = 16;
 const BOTTOM_MARGIN = 8;
-const X_LABEL_HEIGHT = 84;
-const X_LABEL_MAX_CHARS = 16;
-const X_LABEL_TILT_RIGHT_PAD = 72;
-const Y_LABEL_BASE_WIDTH = 48;
-const Y_LABEL_PER_CHAR = 6.5;
-const Y_LABEL_MAX_CHARS = 16;
 const AXIS_TITLE_GUTTER = 22;
-const X_LABEL_TILT_THRESHOLD = 8;
 const CELL_GAP = 2;
 const CELL_RADIUS = 2;
 // Cohort mode: the size column, the gap above the average row, and the
@@ -30,7 +26,6 @@ const CELL_RADIUS = 2;
 const SIZE_COL_WIDTH = 60;
 const AVG_ROW_GAP = 8;
 const COHORT_MIN_CELL_HEIGHT = 22;
-const COHORT_X_LABEL_HEIGHT = 32;
 const COHORT_MIN_CELL_WIDTH = 40;
 const CELL_TEXT_MIN_WIDTH = 34;
 const CELL_TEXT_MIN_HEIGHT = 16;
@@ -56,25 +51,6 @@ function buildLookup(cells: HeatmapCell[], cols: number): CellLookup {
     max = 0;
   }
   return { values, min, max };
-}
-
-function truncate(s: string, max: number): string {
-  return s.length <= max ? s : `${s.slice(0, max - 1)}…`;
-}
-
-function useContainerWidth(ref: React.RefObject<HTMLElement | null>): number {
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    ro.observe(el);
-    setWidth(el.getBoundingClientRect().width);
-    return () => ro.disconnect();
-  }, [ref]);
-  return width;
 }
 
 /** One cell of the grid as the view addresses it: a payload cell, or the
@@ -112,9 +88,9 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
   const tokens = useTheme();
   const [selected, setSelected] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const width = useContainerWidth(containerRef);
+  const width = useContainerWidth(canvasRef);
+  useFontLoads();
   const { title, xlabel, ylabel } = payload;
   const xLabels = payload.xLabels ?? NO_LABELS;
   const yLabels = payload.yLabels ?? NO_LABELS;
@@ -205,42 +181,48 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
     );
   }
 
-  const longestY = yLabels.reduce((m, s) => Math.max(m, s.length), 0);
-  const yLabelWidth = Math.min(
-    Y_LABEL_BASE_WIDTH + Math.min(longestY, Y_LABEL_MAX_CHARS) * Y_LABEL_PER_CHAR,
-    160,
-  );
+  const tickLabelStyle = {
+    fill: tokens.texts.muted,
+    fontSize: tokens.typography.scale.tick.fontSize,
+    fontFamily: tokens.typography.family.mono,
+    letterSpacing: `${tokens.typography.scale.tick.letterSpacing}em`,
+    textTransform: "uppercase" as const,
+  };
+
   const yAxisOffset = ylabel ? AXIS_TITLE_GUTTER : 0;
   const xAxisOffset = xlabel ? AXIS_TITLE_GUTTER : 0;
-  // Cohort periods ("M0", "W12") are short however many there are, so only
-  // their length decides; a matrix also tilts once it has many columns.
-  const xLabelTilt =
-    (!cohort && xLabels.length > X_LABEL_TILT_THRESHOLD) || xLabels.some((l) => l.length > 6);
-  // Straight cohort labels need one line of headroom, not the tilt's 84 px.
-  const xLabelHeight = cohort && !xLabelTilt ? COHORT_X_LABEL_HEIGHT : X_LABEL_HEIGHT;
-  // Tilted (-45°) labels are anchored at the column centre and ascend to the
-  // upper-right, so the rightmost label needs room past the matrix edge.
-  const rightPad = xLabelTilt ? X_LABEL_TILT_RIGHT_PAD : RIGHT_MARGIN;
   const sizeColWidth = sizes ? SIZE_COL_WIDTH : 0;
-  const usableWidth = Math.max(width - yLabelWidth - rightPad - yAxisOffset - sizeColWidth, 80);
+  const cohortMinWidth = cohort ? COHORT_MIN_CELL_WIDTH : 0;
+  const rowNames = average ? [...yLabels, averageLabel] : yLabels;
+  // The names' width decides the columns, and the headers above them the height
+  // of the rows, so the row names are laid out twice: first for their width.
+  const rowNamesWidth = layoutRowAxis({ names: rowNames, width, height: Number.POSITIVE_INFINITY, font: tickLabelStyle }).width;
+  const matrixLeft = rowNamesWidth + yAxisOffset + sizeColWidth;
+  const headers = layoutTopHeaders({
+    names: xLabels,
+    width: Math.max(width - matrixLeft - RIGHT_MARGIN, 80),
+    minBand: cohortMinWidth,
+    font: tickLabelStyle,
+  });
+  const usableWidth = Math.max(width - matrixLeft - RIGHT_MARGIN - headers.overhang, 80);
   // A cohort cell has to hold its printed percentage; on a narrow host the
   // table keeps that width and scrolls sideways rather than shrinking to
   // unreadable slivers.
-  const cellWidth = Math.max(usableWidth / xLabels.length, cohort ? COHORT_MIN_CELL_WIDTH : 0);
+  const cellWidth = Math.max(usableWidth / xLabels.length, cohortMinWidth);
   const avgGap = average ? AVG_ROW_GAP : 0;
   const usableHeight =
-    CHART_HEIGHT - xLabelHeight - BOTTOM_MARGIN - xAxisOffset - avgGap;
+    CHART_HEIGHT - headers.height - BOTTOM_MARGIN - xAxisOffset - avgGap;
   const cellHeight = Math.max(cohort ? COHORT_MIN_CELL_HEIGHT : 8, usableHeight / gridRows);
   // Row y → top edge; the average row is pushed down by the gap that sets it
   // apart from the cohorts.
   const rowTop = (y: number) =>
     matrixTop + cellHeight * y + (average && y === yLabels.length ? avgGap : 0);
 
-  const matrixLeft = yLabelWidth + yAxisOffset + sizeColWidth;
-  const matrixTop = xLabelHeight;
+  const matrixTop = headers.height;
+  const rowStep = layoutRowAxis({ names: yLabels, width, height: cellHeight * yLabels.length, font: tickLabelStyle }).step;
   const matrixHeight = cellHeight * gridRows + avgGap;
   const totalHeight = matrixTop + matrixHeight + BOTTOM_MARGIN + xAxisOffset;
-  const totalWidth = Math.max(matrixLeft + cellWidth * xLabels.length + rightPad, 1);
+  const totalWidth = Math.max(matrixLeft + cellWidth * xLabels.length + headers.overhang + RIGHT_MARGIN, 1);
 
   const scaleOptions = {
     kind: payload.scale,
@@ -304,16 +286,8 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
     fontFamily: tokens.typography.family.sans,
   };
 
-  const tickLabelStyle = {
-    fill: tokens.texts.muted,
-    fontSize: tokens.typography.scale.tick.fontSize,
-    fontFamily: tokens.typography.family.mono,
-    letterSpacing: `${tokens.typography.scale.tick.letterSpacing}em`,
-    textTransform: "uppercase" as const,
-  };
-
   return (
-    <div className="sigil-root" ref={containerRef}>
+    <div className="sigil-root">
       <div className="sigil-header">
         <h2 className="sigil-title">{title}</h2>
         <Toolbar>
@@ -354,18 +328,23 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
               </text>
             )}
 
-            {yLabels.map((label, y) => (
-              <text
-                key={`yl-${y}`}
-                x={matrixLeft - sizeColWidth - 8}
-                y={rowTop(y) + cellHeight / 2}
-                style={tickLabelStyle}
-                textAnchor="end"
-                dominantBaseline="middle"
-              >
-                {truncate(label, Y_LABEL_MAX_CHARS)}
-              </text>
-            ))}
+            {yLabels.map((label, y) => {
+              const text = y % rowStep === 0 ? fitText(label, rowNamesWidth - ROW_NAME_GAP, tickLabelStyle) : "";
+              return text ? (
+                <g key={`yl-${y}`}>
+                  {text !== label && <title>{label}</title>}
+                  <text
+                    x={matrixLeft - sizeColWidth - 8}
+                    y={rowTop(y) + cellHeight / 2}
+                    style={tickLabelStyle}
+                    textAnchor="end"
+                    dominantBaseline="middle"
+                  >
+                    {text}
+                  </text>
+                </g>
+              ) : null;
+            })}
             {average && (
               <text
                 x={matrixLeft - sizeColWidth - 8}
@@ -404,19 +383,23 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
             )}
 
             {xLabels.map((label, x) => {
+              const text = headers.texts[x];
+              if (!text) return null;
               const cx = matrixLeft + cellWidth * x + cellWidth / 2;
               const cy = matrixTop - 8;
               return (
-                <text
-                  key={`xl-${x}`}
-                  x={cx}
-                  y={cy}
-                  style={tickLabelStyle}
-                  textAnchor={xLabelTilt ? "start" : "middle"}
-                  transform={xLabelTilt ? `rotate(-45 ${cx} ${cy})` : undefined}
-                >
-                  {truncate(label, xLabelTilt ? X_LABEL_MAX_CHARS : 12)}
-                </text>
+                <g key={`xl-${x}`}>
+                  {text !== label && <title>{label}</title>}
+                  <text
+                    x={cx}
+                    y={cy}
+                    style={tickLabelStyle}
+                    textAnchor={headers.tilt ? "start" : "middle"}
+                    transform={headers.tilt ? `rotate(${-headers.tilt} ${cx} ${cy})` : undefined}
+                  >
+                    {text}
+                  </text>
+                </g>
               );
             })}
 
@@ -512,6 +495,12 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
                   const x = index % columns;
                   const y = Math.floor(index / columns);
                   const key = cellKey(x, y);
+                  const font = {
+                    fontFamily: tokens.typography.family.mono,
+                    fontSize: 11,
+                    fontWeight: cell.average ? 600 : 400,
+                  };
+                  const exact = fmtPercent(Math.round(cell.value * 10) / 10);
                   return (
                     <text
                       key={`v-${key}`}
@@ -521,14 +510,9 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
                       dominantBaseline="central"
                       fill={inkAt(cell.value)}
                       fillOpacity={cell.average ? 1 : opacityFor(key)}
-                      style={{
-                        fontFamily: tokens.typography.family.mono,
-                        fontSize: 11,
-                        fontWeight: cell.average ? 600 : 400,
-                        fontVariantNumeric: "tabular-nums",
-                      }}
+                      style={{ ...font, fontVariantNumeric: "tabular-nums" }}
                     >
-                      {fmtPercent(Math.round(cell.value * 10) / 10)}
+                      {measureText(exact, font) + CELL_GAP <= cellWidth ? exact : fmtPercent(Math.round(cell.value))}
                     </text>
                   );
                 })}

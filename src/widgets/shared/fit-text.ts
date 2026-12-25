@@ -8,6 +8,9 @@ export interface TextFont {
   fontFamily: string;
   fontSize: number;
   fontWeight?: number;
+  /** As in CSS: "0.05em". */
+  letterSpacing?: string;
+  textTransform?: string;
 }
 
 /** A shorter stem tells a reader nothing, so the label is left out instead. */
@@ -18,6 +21,11 @@ const FALLBACK_ADVANCE = 0.6;
 let context: CanvasRenderingContext2D | null | undefined;
 
 export function measureText(text: string, font: TextFont): number {
+  const shown = font.textTransform === "uppercase" ? text.toUpperCase() : text;
+  return advance(shown, font) + shown.length * Number.parseFloat(font.letterSpacing ?? "0") * font.fontSize;
+}
+
+function advance(text: string, font: TextFont): number {
   if (context === undefined) {
     context = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
   }
