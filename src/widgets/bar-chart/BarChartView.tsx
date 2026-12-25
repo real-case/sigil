@@ -27,9 +27,9 @@ import {
   fmtShare,
 } from "../shared/chart-text.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
-import { CategoryTick } from "../shared/CategoryTick.js";
-import { fitText, measureText, useFontLoads } from "../shared/fit-text.js";
-import { layoutCategoryAxis, layoutColumnLabels } from "../shared/label-layout.js";
+import { columnAxisProps, rowAxisProps } from "../shared/CategoryTick.js";
+import { measureText, useFontLoads } from "../shared/fit-text.js";
+import { layoutCategoryAxis, layoutColumnLabels, layoutRowAxis } from "../shared/label-layout.js";
 import { useContainerWidth } from "../shared/use-container-width.js";
 import { toCsv, copyText, copySvgAsPng } from "../shared/export-utils.js";
 import { useLegendState } from "../shared/legend-state.js";
@@ -42,12 +42,6 @@ import { ActiveDatumProbe, useChartKeyActivation, type ActiveDatum } from "../sh
 const BAR_RADIUS = 7;
 const BAR_SIZE = 26;
 const ROW_HEIGHT = 62;
-/** A row lower than this has no room for its name. */
-const ROW_NAME_MIN = 17;
-const ROW_NAMES_MAX_PX = 168;
-/** The names of the rows never take more of the chart than this. */
-const ROW_NAMES_MAX_SHARE = 0.42;
-const ROW_NAMES_GAP = 10;
 const VALUE_AXIS_WIDTH = 48;
 const PLOT_HEIGHT = 360;
 const SIDE_MARGIN = 8;
@@ -204,7 +198,6 @@ function SingleBarView({
   // Vertical pill mode needs headroom for the labels on top of the bars.
   const top = (!isHorizontal && pillMode ? 24 : 8) + referenceHeadroom(reference);
   const names = data.map((d) => d.label);
-  const nameOf = (index: number) => names[index] ?? "";
 
   const columns = isHorizontal
     ? null
@@ -215,11 +208,9 @@ function SingleBarView({
         right: SIDE_MARGIN,
         font: categoryStyle,
       });
-  const rowNamesPx = Math.min(ROW_NAMES_MAX_PX, width * ROW_NAMES_MAX_SHARE);
-  const rowTexts = isHorizontal ? names.map((name) => fitText(name, rowNamesPx, categoryStyle)) : [];
-  const rowNamesWidth = Math.max(0, ...rowTexts.map((text) => measureText(text, categoryStyle)));
-  // Every row keeps its bar; where rows are too low, only some keep the name.
-  const rowStep = Math.ceil((ROW_NAME_MIN * data.length) / chartHeight);
+  const rowAxis = isHorizontal
+    ? layoutRowAxis({ names, width, height: chartHeight - 2 * SIDE_MARGIN, font: categoryStyle })
+    : null;
 
   const columnBand = (width - 2 * SIDE_MARGIN - (columns?.lead ?? 0)) / data.length;
   const valueLabels = !pillMode || (columns && data.length > COLUMN_LABELS_MAX)
@@ -234,7 +225,7 @@ function SingleBarView({
           offset: COLUMN_LABEL_OFFSET,
           font: endLabelStyle,
         })
-      : data.map((d, i) => (i % rowStep === 0 ? fmtNumber(d.value) : ""));
+      : data.map((d, i) => (i % (rowAxis?.step ?? 1) === 0 ? fmtNumber(d.value) : ""));
   const rowLabelsWidth = isHorizontal
     ? Math.max(0, ...valueLabels.map((text) => measureText(text, endLabelStyle)))
     : 0;
@@ -307,20 +298,7 @@ function SingleBarView({
                     <YAxis
                       type="category"
                       dataKey="label"
-                      width={Math.ceil(rowNamesWidth) + ROW_NAMES_GAP}
-                      tick={({ x, y, index }) => (
-                        <CategoryTick
-                          x={Number(x)}
-                          y={Number(y)}
-                          text={index % rowStep === 0 ? rowTexts[index] ?? "" : ""}
-                          name={nameOf(index)}
-                          side="left"
-                          style={categoryStyle}
-                        />
-                      )}
-                      axisLine={false}
-                      tickLine={false}
-                      interval={0}
+                      {...(rowAxis && rowAxisProps(rowAxis, names, categoryStyle))}
                     />
                   </>
                 ) : (
@@ -328,20 +306,7 @@ function SingleBarView({
                     <XAxis
                       type="category"
                       dataKey="label"
-                      tick={({ x, y, index }) => (
-                        <CategoryTick
-                          x={Number(x)}
-                          y={Number(y)}
-                          text={columns?.texts[index] ?? ""}
-                          name={nameOf(index)}
-                          tilt={columns?.tilt}
-                          style={categoryStyle}
-                        />
-                      )}
-                      axisLine={false}
-                      tickLine={false}
-                      interval={0}
-                      height={columns?.height}
+                      {...(columns && columnAxisProps(columns, names, categoryStyle))}
                     />
                     <YAxis
                       type="number"

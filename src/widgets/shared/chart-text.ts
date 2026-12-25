@@ -58,6 +58,7 @@ export function haloStyle(tokens: ChartDesignTokens) {
 const numberFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const preciseFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
 const percentFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const tickCompactFmt = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 3 });
 const compactFmt = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 1,
@@ -70,6 +71,12 @@ export function fmtNumber(n: number): string {
 /** A value the user gave, as given: up to four decimals. */
 export function fmtPrecise(n: number): string {
   return Number.isFinite(n) ? preciseFmt.format(n) : String(n);
+}
+
+/** A tick of a value axis: written out up to six digits, then 1.25M. */
+export function fmtTick(n: number): string {
+  if (n !== 0 && Math.abs(n) < 0.001) return String(Number(n.toPrecision(3)));
+  return Math.abs(n) < 1_000_000 ? fmtPrecise(n) : tickCompactFmt.format(n);
 }
 
 /** 42.5 → "42.5%", for a value that already is a percentage. */

@@ -6,7 +6,7 @@ import { fitText, measureText, type TextFont } from "./fit-text.js";
 
 /** Clear space between two neighbouring labels. */
 const GAP = 6;
-const LINE_HEIGHT = 1.25;
+const LINE_HEIGHT = 1.15;
 const TILT = 35;
 const TILT_STEEP = 45;
 /** Longest tilted name. Past this the names take more height than the bars. */
@@ -77,6 +77,86 @@ export function layoutCategoryAxis({
   };
 }
 
+/** A row lower than this has no room for its name. */
+const ROW_MIN = 17;
+const MAX_ROW_NAME_PX = 168;
+/** The names of the rows never take more of the chart than this. */
+const MAX_ROW_NAME_SHARE = 0.42;
+const ROW_NAME_GAP = 10;
+
+export interface RowAxisLayout {
+  /** Every how many rows a name is drawn. */
+  step: number;
+  /** Width the names take, for the axis. */
+  width: number;
+  /** The name to draw for each row; empty where none is drawn. */
+  texts: string[];
+}
+
+export function layoutRowAxis({
+  names,
+  width,
+  height,
+  font,
+}: {
+  names: readonly string[];
+  /** Width of the whole chart. */
+  width: number;
+  /** Height of the plot, which the rows share. */
+  height: number;
+  font: TextFont;
+}): RowAxisLayout {
+  const step = Math.max(1, Math.ceil((ROW_MIN * names.length) / height));
+  const room = Math.min(MAX_ROW_NAME_PX, width * MAX_ROW_NAME_SHARE);
+  const texts = names.map((name, i) => (i % step === 0 ? fitText(name, room, font) : ""));
+  const longest = Math.max(0, ...texts.map((text) => measureText(text, font)));
+  return { step, width: Math.ceil(longest) + ROW_NAME_GAP, texts };
+}
+
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+const touch = (a: Box, b: Box, gap: number) =>
+  a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom && b.top < a.bottom;
+
+/**
+ * Which labels to keep so that none runs into another or over a mark. The
+ * first in `order` win; a label may touch its own mark, the one of its index.
+ */
+export function keepClear(labels: readonly Box[], marks: readonly Box[], order: readonly number[]): Set<number> {
+  const kept = new Set<number>();
+  for (const i of order) {
+    const box = labels[i]!;
+    const blocked =
+      marks.some((mark, j) => j !== i && touch(box, mark, GAP / 2)) ||
+      [...kept].some((j) => touch(box, labels[j]!, GAP));
+    if (!blocked) kept.add(i);
+  }
+  return kept;
+}
+
+/**
+ * All values written the same way, the most exact one that fits every band, and
+ * whether it does fit.
+ */
+export function writeValues<T>(
+  values: readonly T[],
+  formats: ReadonlyArray<(value: T) => string>,
+  band: number,
+  font: TextFont,
+): { texts: string[]; fits: boolean } {
+  let texts: string[] = [];
+  for (const format of formats) {
+    texts = values.map(format);
+    if (texts.every((text) => measureText(text, font) + GAP <= band)) return { texts, fits: true };
+  }
+  return { texts, fits: false };
+}
+
 export interface ColumnLabelInput {
   /** Values of the columns, none negative, in order. */
   values: readonly number[];
@@ -93,9 +173,8 @@ export interface ColumnLabelInput {
 
 /**
  * The label above each column, or an empty string where it would run into a
- * taller column or another label. All values are written the same way: the most
- * exact one that fits every band. When none does, the largest values keep
- * their labels first, since the peaks are what a reader looks for.
+ * taller column or another label. The largest values keep their labels first,
+ * since the peaks are what a reader looks for.
  */
 export function layoutColumnLabels({
   values,
@@ -106,29 +185,54 @@ export function layoutColumnLabels({
   offset,
   font,
 }: ColumnLabelInput): string[] {
-  let texts: string[] = [];
-  for (const format of formats) {
-    texts = values.map(format);
-    if (texts.every((text) => measureText(text, font) + GAP <= band)) return texts;
-  }
+  const { texts, fits } = writeValues(values, formats, band, font);
+  if (fits) return texts;
 
   const max = Math.max(0, ...values);
-  const topOf = (i: number) => (max > 0 ? (values[i]! / max) * plotHeight : 0);
-  const line = font.fontSize * LINE_HEIGHT;
-  const kept = new Set<number>();
-  const byValue = values.map((_, i) => i).sort((a, b) => values[b]! - values[a]!);
-  for (const i of byValue) {
-    const half = (measureText(texts[i]!, font) + GAP) / 2;
-    const bottom = topOf(i) + offset;
-    const hitsColumn = values.some(
-      (_, j) => j !== i && Math.abs(j - i) * band < half + columnWidth / 2 && topOf(j) > bottom - offset / 2,
-    );
-    const hitsLabel = [...kept].some(
-      (j) =>
-        Math.abs(j - i) * band < half + (measureText(texts[j]!, font) + GAP) / 2 &&
-        Math.abs(topOf(j) - topOf(i)) < line,
-    );
-    if (!hitsColumn && !hitsLabel) kept.add(i);
-  }
+  const topOf = (value: number) => (max > 0 ? plotHeight * (1 - value / max) : plotHeight);
+  const columns = values.map((value, i) => ({
+    left: i * band - columnWidth / 2,
+    right: i * band + columnWidth / 2,
+    top: topOf(value),
+    bottom: plotHeight,
+  }));
+  const labels = values.map((value, i) => {
+    const half = measureText(texts[i]!, font) / 2;
+    // The text stands on a baseline; the leading below it is empty.
+    const bottom = topOf(value) - offset;
+    return { left: i * band - half, right: i * band + half, top: bottom - font.fontSize, bottom };
+  });
+  const order = values.map((_, i) => i).sort((a, b) => values[b]! - values[a]!);
+  const kept = keepClear(labels, columns, order);
   return texts.map((text, i) => (kept.has(i) ? text : ""));
+}
+
+export interface PlacedLabel {
+  text: string;
+  left: number;
+  row: number;
+}
+
+/**
+ * Labels that each belong to a point along x, packed into a few rows. A label
+ * starts at its point, or earlier when it would leave the plot, and is
+ * shortened when no row has room for all of it. Points come in order.
+ */
+export function packRows(
+  points: ReadonlyArray<{ x: number; name: string }>,
+  rows: number,
+  right: number,
+  font: TextFont,
+): PlacedLabel[] {
+  const ends = Array.from({ length: rows }, () => Number.NEGATIVE_INFINITY);
+  return points.map(({ x, name }) => {
+    const width = measureText(name, font);
+    const start = Math.min(x, right - width);
+    const free = ends.findIndex((end) => end + GAP <= start);
+    const row = free >= 0 ? free : ends.indexOf(Math.min(...ends));
+    const left = free >= 0 ? start : Math.max(start, ends[row]! + GAP);
+    const text = fitText(name, right - left, font);
+    if (text) ends[row] = left + measureText(text, font);
+    return { text, left, row };
+  });
 }

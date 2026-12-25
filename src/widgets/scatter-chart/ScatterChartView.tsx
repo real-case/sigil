@@ -23,8 +23,11 @@ import {
   tickTextStyle,
   axisCapTextStyle,
   fmtNumber,
+  fmtTick,
   fmtStat,
 } from "../shared/chart-text.js";
+import { useFontLoads } from "../shared/fit-text.js";
+import { valueAxisWidth } from "../shared/value-axis.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
 import { toCsv, copyText, copySvgAsPng, type CsvCell } from "../shared/export-utils.js";
 import { useLegendState } from "../shared/legend-state.js";
@@ -44,6 +47,7 @@ export function ScatterChartView({ payload }: { payload: ScatterChartPayload }) 
   const { focused, muted, setFocused, toggleMute, opacityFor } =
     useLegendState({ unfocusedOpacity: 0.2 });
   const canvasRef = useRef<HTMLDivElement>(null);
+  useFontLoads();
   const { title, series, xlabel, ylabel, reference } = payload;
   // Shapes as a second channel: on request, per series, and always under
   // forced colours, where every series is painted the same system colour.
@@ -102,6 +106,7 @@ export function ScatterChartView({ payload }: { payload: ScatterChartPayload }) 
   const pos = (v: number) => (span > 0 ? ((v - floor) / span) * 100 : 50);
 
   const tickStyle = tickTextStyle(tokens);
+  const values = series.flatMap((s) => s.data.map((d) => d.y));
   const capStyle = axisCapTextStyle(tokens);
 
   const legendItems = series.map((s, i) => ({
@@ -172,9 +177,10 @@ export function ScatterChartView({ payload }: { payload: ScatterChartPayload }) 
               dataKey="y"
               name={ylabel ?? "y"}
               tick={tickStyle}
+              tickFormatter={fmtTick}
               axisLine={false}
               tickLine={false}
-              width={ylabel ? 60 : 44}
+              width={valueAxisWidth(values, { reference, font: tickStyle, caption: ylabel !== undefined })}
               label={
                 ylabel
                   ? {

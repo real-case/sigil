@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { CategoryAxisLayout, RowAxisLayout } from "./label-layout.js";
 
 interface CategoryTickProps {
   x: number;
@@ -15,7 +16,7 @@ interface CategoryTickProps {
 }
 
 /** A category name along an axis. */
-export function CategoryTick({ x, y, text, name, tilt = 0, side = "below", style }: CategoryTickProps) {
+function CategoryTick({ x, y, text, name, tilt = 0, side = "below", style }: CategoryTickProps) {
   if (!text) return null;
   return (
     <g>
@@ -32,4 +33,34 @@ export function CategoryTick({ x, y, text, name, tilt = 0, side = "below", style
       </text>
     </g>
   );
+}
+
+interface TickPosition {
+  x: number | string;
+  y: number | string;
+  index: number;
+}
+
+const bare = { axisLine: false, tickLine: false, interval: 0 } as const;
+
+/** Props of a Recharts `<XAxis>` that names the columns as laid out. */
+export function columnAxisProps(layout: CategoryAxisLayout, names: readonly string[], style: CSSProperties) {
+  return {
+    ...bare,
+    height: layout.height,
+    tick: ({ x, y, index }: TickPosition) => (
+      <CategoryTick x={Number(x)} y={Number(y)} text={layout.texts[index] ?? ""} name={names[index] ?? ""} tilt={layout.tilt} style={style} />
+    ),
+  };
+}
+
+/** Props of a Recharts `<YAxis>` that names the rows as laid out. */
+export function rowAxisProps(layout: RowAxisLayout, names: readonly string[], style: CSSProperties) {
+  return {
+    ...bare,
+    width: layout.width,
+    tick: ({ x, y, index }: TickPosition) => (
+      <CategoryTick x={Number(x)} y={Number(y)} text={layout.texts[index] ?? ""} name={names[index] ?? ""} side="left" style={style} />
+    ),
+  };
 }

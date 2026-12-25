@@ -22,8 +22,13 @@ import {
   categoryTextStyle,
   fmtNumber,
   fmtCompact,
+  haloStyle,
 } from "../shared/chart-text.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
+import { columnAxisProps, rowAxisProps } from "../shared/CategoryTick.js";
+import { measureText, useFontLoads } from "../shared/fit-text.js";
+import { keepClear, layoutCategoryAxis, layoutRowAxis, writeValues } from "../shared/label-layout.js";
+import { useContainerWidth } from "../shared/use-container-width.js";
 import { toCsv, copyText, copySvgAsPng } from "../shared/export-utils.js";
 import { referenceHeadroom, referenceMarks } from "../shared/ReferenceLayer.js";
 import { useMarkMenu } from "../shared/MarkMenu.js";
@@ -33,9 +38,13 @@ import { waterfallLayout, waterfallSpan, type WaterfallStep } from "./stack-layo
 const BAR_RADIUS = 4;
 const MAX_BAR_SIZE = 56;
 const ROW_HEIGHT = 44;
-const ROTATE_AFTER_ITEMS = 7;
-const ROTATE_AFTER_LABEL_LEN = 9;
-const LABEL_MAX = 16;
+const VALUE_AXIS_WIDTH = 52;
+const HORIZONTAL_VALUE_AXIS_HEIGHT = 30;
+const CATEGORY_GAP = 0.22;
+/** From a bar's end to its label: beside a row, above a column, below one. */
+const LABEL_BESIDE = 6;
+const LABEL_ABOVE = 7;
+const LABEL_BELOW = 14;
 
 type Tone = "rise" | "fall" | "total";
 
@@ -72,8 +81,6 @@ function niceAxis(lo: number, hi: number): { domain: [number, number]; ticks: nu
   return { domain: [from, to], ticks };
 }
 
-const truncate = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, max - 1)}…`);
-
 /** "+120" / "−40" (true minus) for a change, the plain level for a total. */
 export function waterfallText(step: Pick<WaterfallStep, "kind" | "value">, compact = false): string {
   const fmt = compact ? fmtCompact : fmtNumber;
@@ -98,6 +105,8 @@ export function WaterfallView({
 }) {
   const tokens = useTheme();
   const canvasRef = useRef<HTMLDivElement>(null);
+  const width = useContainerWidth(canvasRef);
+  useFontLoads();
   const probe = useRef<ActiveDatum | null>(null);
   const { title, orientation = "vertical", xlabel, ylabel, reference, totalLabel } = payload;
   const isHorizontal = orientation === "horizontal";
@@ -148,10 +157,6 @@ export function WaterfallView({
   const hi = Math.max(0, ...rows.map((r) => r.span[1]));
   const crossesZero = lo < 0;
   const axis = niceAxis(lo, hi);
-  const compact = rows.length > 8 || Math.max(Math.abs(lo), Math.abs(hi)) >= 100_000;
-  const longestLabel = rows.reduce((m, r) => Math.max(m, r.label.length), 0);
-  const needsRotation =
-    !isHorizontal && (rows.length > ROTATE_AFTER_ITEMS || longestLabel > ROTATE_AFTER_LABEL_LEN);
   const chartHeight = isHorizontal
     ? Math.max(220, Math.min(rows.length * ROW_HEIGHT + 40, 600))
     : 360;
@@ -163,7 +168,51 @@ export function WaterfallView({
     fontSize: 12,
     fontWeight: 500,
     fontVariantNumeric: "tabular-nums" as const,
+    ...haloStyle(tokens),
   };
+  const names = rows.map((r) => r.label);
+  const margin = {
+    top: (isHorizontal ? 8 : 24) + referenceHeadroom(reference),
+    right: isHorizontal ? 64 : 16,
+    bottom: !isHorizontal && crossesZero ? 20 : 8,
+    left: 8,
+  };
+  const columns = isHorizontal
+    ? null
+    : layoutCategoryAxis({ names, width, left: margin.left + VALUE_AXIS_WIDTH, right: margin.right, font: categoryStyle });
+  const rowAxis = isHorizontal
+    ? layoutRowAxis({
+        names,
+        width,
+        height: chartHeight - margin.top - margin.bottom - HORIZONTAL_VALUE_AXIS_HEIGHT,
+        font: categoryStyle,
+      })
+    : null;
+  margin.left += columns?.lead ?? 0;
+
+  /** Whether the step's label goes on the side the bar fell to. */
+  const labelsLow = (row: Row) => row.tone === "fall" || (row.tone === "total" && row.step.value < 0);
+  const formats = [(r: Row) => waterfallText(r.step), (r: Row) => waterfallText(r.step, true)];
+  const valueLabels = (() => {
+    if (!columns) return rows.map(formats[0]!);
+    const band = (width - margin.left - margin.right - VALUE_AXIS_WIDTH) / rows.length;
+    const plotHeight = chartHeight - margin.top - margin.bottom - columns.height;
+    const [from, to] = axis.domain;
+    const yOf = (v: number) => ((to - v) / (to - from)) * plotHeight;
+    const { texts } = writeValues(rows, formats, band, valueLabelStyle);
+    const boxes = rows.map((r, i) => {
+      const half = measureText(texts[i]!, valueLabelStyle) / 2;
+      const baseline = labelsLow(r) ? yOf(r.span[0]) + LABEL_BELOW : yOf(r.span[1]) - LABEL_ABOVE;
+      return { left: i * band - half, right: i * band + half, top: baseline - valueLabelStyle.fontSize, bottom: baseline };
+    });
+    // Levels first, then the largest changes: what a reader takes from a bridge.
+    const weight = (r: Row) => (r.step.kind === "total" ? Number.POSITIVE_INFINITY : Math.abs(r.step.value));
+    const order = rows.map((_, i) => i).sort((a, b) => (weight(rows[a]!) === weight(rows[b]!) ? a - b : weight(rows[b]!) - weight(rows[a]!)));
+    // Only other labels are in the way: there is no legend to look a value up
+    // in, and the halo keeps a label legible over the edge of the next bar.
+    const kept = keepClear(boxes, [], order);
+    return texts.map((text, i) => (kept.has(i) ? text : ""));
+  })();
   const caption = [xlabel, ylabel].filter(Boolean).join(" · ");
 
   const copyCsv = () =>
@@ -207,13 +256,16 @@ export function WaterfallView({
     const bw = Number(width ?? 0);
     const bh = Number(height ?? 0);
     const fill = row.tone === "total" ? tokens.texts.primary : toneColor(row.tone, tokens);
-    const text = waterfallText(row.step, compact);
+    const text = valueLabels[index ?? -1];
+    if (!text) return null;
     if (isHorizontal) {
       // Past the end the bar moved towards: right of a rise, left of a fall.
-      const left = row.tone === "fall" || (row.tone === "total" && row.step.value < 0);
+      // When the names stand in the way, a fall is labelled on the right too.
+      const plotLeft = margin.left + (rowAxis?.width ?? 0);
+      const left = labelsLow(row) && bx - LABEL_BESIDE - measureText(text, valueLabelStyle) >= plotLeft;
       return (
         <text
-          x={left ? bx - 6 : bx + bw + 6}
+          x={left ? bx - LABEL_BESIDE : bx + bw + LABEL_BESIDE}
           y={by + bh / 2}
           textAnchor={left ? "end" : "start"}
           dominantBaseline="central"
@@ -223,11 +275,10 @@ export function WaterfallView({
         </text>
       );
     }
-    const below = row.tone === "fall" || (row.tone === "total" && row.step.value < 0);
     return (
       <text
         x={bx + bw / 2}
-        y={below ? by + bh + 14 : by - 7}
+        y={labelsLow(row) ? by + bh + LABEL_BELOW : by - LABEL_ABOVE}
         textAnchor="middle"
         style={{ ...valueLabelStyle, fill }}
       >
@@ -258,13 +309,8 @@ export function WaterfallView({
               )}
               data={rows}
               layout={isHorizontal ? "vertical" : "horizontal"}
-              margin={{
-                top: (isHorizontal ? 8 : 24) + referenceHeadroom(reference),
-                right: isHorizontal ? 64 : 16,
-                bottom: isHorizontal ? 8 : crossesZero ? 20 : 8,
-                left: isHorizontal ? (crossesZero ? 56 : 8) : 8,
-              }}
-              barCategoryGap="22%"
+              margin={margin}
+              barCategoryGap={`${CATEGORY_GAP * 100}%`}
             >
               <ActiveDatumProbe into={probe} />
               <CartesianGrid
@@ -283,17 +329,12 @@ export function WaterfallView({
                     tickFormatter={(v: number) => fmtCompact(v)}
                     axisLine={false}
                     tickLine={false}
-                    height={30}
+                    height={HORIZONTAL_VALUE_AXIS_HEIGHT}
                   />
                   <YAxis
                     type="category"
                     dataKey="label"
-                    width={Math.max(64, Math.min(24 + Math.min(longestLabel, LABEL_MAX) * 7.5, 176))}
-                    tick={categoryStyle}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(v: string) => truncate(v, LABEL_MAX)}
-                    interval={0}
+                    {...(rowAxis && rowAxisProps(rowAxis, names, categoryStyle))}
                   />
                 </>
               ) : (
@@ -301,14 +342,7 @@ export function WaterfallView({
                   <XAxis
                     type="category"
                     dataKey="label"
-                    tick={categoryStyle}
-                    axisLine={false}
-                    tickLine={false}
-                    interval={0}
-                    tickFormatter={(v: string) => truncate(v, needsRotation ? LABEL_MAX : 12)}
-                    height={needsRotation ? 84 : 34}
-                    angle={needsRotation ? -35 : 0}
-                    textAnchor={needsRotation ? "end" : "middle"}
+                    {...(columns && columnAxisProps(columns, names, categoryStyle))}
                   />
                   <YAxis
                     type="number"
@@ -318,7 +352,7 @@ export function WaterfallView({
                     tickFormatter={(v: number) => fmtCompact(v)}
                     axisLine={false}
                     tickLine={false}
-                    width={52}
+                    width={VALUE_AXIS_WIDTH}
                   />
                 </>
               )}
