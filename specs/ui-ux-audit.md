@@ -21,9 +21,9 @@ Limits the check applies: 720 px high (900 px when the widget is narrower than 4
 |---|---|---|---|---|---|---|
 | BAR-1 | critical | One legend row per bar: a 120-bar chart is 7,588 px high at 320 px, of which the plot is about 360 px. Seven bars already pass the budget at 480 px. | `bar-large-vertical`, `bar-small-vertical` | `height .sigil-root` | open | |
 | BAR-2 | major | Every legend row is a tab stop, 123 of them for 120 bars. | `bar-large-vertical` | `tab-stops .sigil-root` | open | |
-| BAR-3 | major | Category ticks and value labels of 20 or more bars run into each other below 768 px. | `bar-medium-vertical`, `bar-large-vertical` at 320 px | `overlap .recharts-text`, `overlap .recharts-layer text` | open | |
-| BAR-4 | minor | The first tilted category label starts outside the chart and loses its first letters. | `bar-edge-labels` at 320 and 480 px | `svg-cut-text .recharts-text` | open | |
-| BAR-5 | major | Long names are shortened on the axis and in the legend at once, so the full name is nowhere on screen or in a title. | `bar-edge-labels` at 320 px | `shortened-text .recharts-text`, `shortened-text .sigil-leg-name` | open | |
+| BAR-3 | major | Category ticks and value labels of 20 or more bars run into each other below 768 px. | `bar-medium-vertical`, `bar-large-vertical` at 320 px | `overlap .recharts-text`, `overlap .recharts-layer text` | fixed | [#88](https://github.com/real-case/sigil/pull/88) |
+| BAR-4 | minor | The first tilted category label starts outside the chart and loses its first letters. | `bar-edge-labels` at 320 and 480 px | `svg-cut-text .recharts-text` | fixed | [#88](https://github.com/real-case/sigil/pull/88) |
+| BAR-5 | major | Long names are shortened on the axis and in the legend at once, so the full name is nowhere on screen or in a title. | `bar-edge-labels` at 320 px | `shortened-text .recharts-text`, `shortened-text .sigil-leg-name` | fixed | [#88](https://github.com/real-case/sigil/pull/88) |
 | BAR-6 | minor | Two category names of a waterfall are shortened on the tilted axis and the full name is nowhere on screen. | `bar-waterfall-pnl` at every width | `shortened-text .recharts-text` | open | |
 | BAR-7 | major | A horizontal chart with several series has a fixed height, so 60 category names are printed over each other. | `bar-max-horizontal-series` at every width | `overlap .recharts-text` | open | |
 | BAR-8 | minor | A category name of a horizontal waterfall touches the value label of a negative step. | `bar-max-waterfall` at 320 px | `overlap .recharts-text × .recharts-layer text` | open | |
@@ -41,7 +41,7 @@ Limits the check applies: 720 px high (900 px when the widget is narrower than 4
 |---|---|---|---|---|---|---|
 | PIE-1 | critical | The legend takes most pie presets slightly over the height budget, and to 3,420 px for 50 of them. | `pie-max`, `pie-max-segments-raised` | `height .sigil-root` | open | |
 | PIE-2 | major | Every legend row is a tab stop, up to 54. | `pie-max` | `tab-stops .sigil-root` | open | |
-| PIE-3 | major | The name in the centre of the ring and the legend are shortened at once, so the full name cannot be read. | `pie-edge-labels` at 320 px | `shortened-text .recharts-surface text`, `shortened-text .sigil-leg-name` | open | |
+| PIE-3 | major | The name in the centre of the ring and the legend are shortened at once, so the full name cannot be read. | `pie-edge-labels` at 320 px | `shortened-text .recharts-surface text`, `shortened-text .sigil-leg-name` | fixed | [#88](https://github.com/real-case/sigil/pull/88) |
 
 ### table
 
@@ -62,7 +62,7 @@ Limits the check applies: 720 px high (900 px when the widget is narrower than 4
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
 | TREE-1 | major | Tile labels are white on every fill: about 2.4:1 on the blue of the dark theme and 4:1 in the light one. | `treemap-minimal` in both themes | `svg-contrast .sigil-mark text` | fixed | [#86](https://github.com/real-case/sigil/pull/86) |
-| TREE-2 | major | Labels longer than their tile are cut mid-word with no ellipsis, or run over the next tile, where the ink chosen for their own tile does not fit. | `treemap-edge-labels`, `treemap-nested` at 320 px | `svg-cut-text .sigil-mark text`, `overlap .sigil-mark text`, `svg-contrast .sigil-mark text` | open | |
+| TREE-2 | major | Labels longer than their tile are cut mid-word with no ellipsis, or run over the next tile, where the ink chosen for their own tile does not fit. | `treemap-edge-labels`, `treemap-nested` at 320 px | `svg-cut-text .sigil-mark text`, `overlap .sigil-mark text`, `svg-contrast .sigil-mark text` | fixed | [#88](https://github.com/real-case/sigil/pull/88) |
 
 ### heatmap
 
@@ -97,7 +97,7 @@ A tile repeats the defects of its widget. The findings here are those that tiles
 | DASH-1 | major | The toolbar of a chart tile does not wrap or shrink, so "Copy PNG" lies outside the tile and cannot be pressed at 320 px. | every dashboard preset at 320 and 480 px | `cut-text tile .sigil-toolbar-btn span` | fixed | [#80](https://github.com/real-case/sigil/pull/80), one column on a narrow dashboard |
 | DASH-2 | critical | At 320 px stat cards in a tile cut their values and badges: "612,000" reads "612,00". | `dashboard-overview` | `cut-text tile .sigil-stat-card span` | open | |
 | DASH-3 | critical | At 320 px the legend of a chart tile loses the names, or the right-hand figures, altogether. | `dashboard-overview`, `dashboard-minimal` | `cut-text tile .sigil-leg-name`, `cut-text tile .sigil-leg-pct`, `shortened-text tile .sigil-leg-name` | fixed | [#80](https://github.com/real-case/sigil/pull/80), one column on a narrow dashboard |
-| DASH-4 | major | Ticks, value labels and annotation labels of chart tiles overlap, on a 768 px dashboard too. | `dashboard-overview`, `dashboard-product-template` | `overlap tile .recharts-text`, `overlap tile .recharts-layer text` | open | |
+| DASH-4 | major | Ticks, value labels and annotation labels of chart tiles overlap, on a 768 px dashboard too. | `dashboard-overview`, `dashboard-product-template` | `overlap tile .recharts-text` | open | |
 | DASH-5 | major | A bar tile with 20 bars is 1,688 px high for the same reason as BAR-1. | `dashboard-overview` | `height tile .sigil-root` | open | |
 | DASH-6 | major | Muted text on the sunken surface of embedded cards and tables is 4.41:1 in the light theme. | `dashboard-minimal`; `textMuted` in `src/widgets/shared/theme.ts` | `contrast tile .sigil-stat-card span`, `contrast tile .sigil-table-sort` | fixed | [#86](https://github.com/real-case/sigil/pull/86) |
 | DASH-7 | major | A table tile that scrolls sideways cannot take focus, as in TABLE-2. | `dashboard-overview` at 320 px | `axe/scrollable-region-focusable tile .sigil-table-scroll` | fixed | [#85](https://github.com/real-case/sigil/pull/85) |

@@ -18,3 +18,4 @@ export const SmallFlat: Story = { args: { payload: payloadById(treemapDatasets, 
 export const MediumFlat: Story = { args: { payload: payloadById(treemapDatasets, "treemap-medium-flat") } };
 export const Nested: Story = { args: { payload: payloadById(treemapDatasets, "treemap-nested") } };
 export const EdgeLongLabels: Story = { args: { payload: payloadById(treemapDatasets, "treemap-edge-labels") } };
+export const EdgeWideLetters: Story = { args: { payload: payloadById(treemapDatasets, "treemap-edge-wide-letters") } };

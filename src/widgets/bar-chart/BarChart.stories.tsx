@@ -21,6 +21,7 @@ export const SmallHorizontal: Story = { args: { payload: payloadById(barDatasets
 export const MediumVertical: Story = { args: { payload: payloadById(barDatasets, "bar-medium-vertical") } };
 export const LargeVertical: Story = { args: { payload: payloadById(barDatasets, "bar-large-vertical") } };
 export const EdgeLongLabels: Story = { args: { payload: payloadById(barDatasets, "bar-edge-labels") } };
+export const EdgeWideLetters: Story = { args: { payload: payloadById(barDatasets, "bar-edge-wide-letters") } };
 export const NegativesMixed: Story = { args: { payload: payloadById(barDatasets, "bar-negatives-mixed") } };
 export const ReferenceTarget: Story = { args: { payload: payloadById(barDatasets, "bar-reference-target") } };
 export const SeriesGrouped: Story = { args: { payload: payloadById(barDatasets, "bar-series-grouped") } };
