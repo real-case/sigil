@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Treemap, ResponsiveContainer, Tooltip } from "recharts";
 import type { TreemapPayload, TreemapNode } from "../../shared/payloads.js";
 import { useTheme, type ChartDesignTokens, seriesColor } from "../shared/theme.js";
+import { inkOn } from "../shared/ink.js";
 import { useRovingFocus, type RovingFocus } from "../shared/roving-focus.js";
 import { Toolbar, ToolbarButton, CsvIcon, PngIcon } from "../shared/Toolbar.js";
 import { SigilTooltip } from "../shared/SigilTooltip.js";
@@ -19,6 +20,8 @@ interface RechartsTreemapNode {
   name: string;
   value: number;
   fill?: string;
+  /** Label colour that reads on `fill`. */
+  ink?: string;
   children?: RechartsTreemapNode[];
   // Recharts 3's TreemapDataType requires an index signature.
   [key: string]: unknown;
@@ -37,14 +40,14 @@ function toRechartsTree(
     // family so adjacent tiles of the same group stay distinguishable.
     const isNestedLeaf =
       inheritedIndex !== undefined && !node.children?.length;
-    const fill =
-      isNestedLeaf && !node.color && nodes.length > 1
-        ? `color-mix(in oklab, ${baseHue}, white ${Math.round((i / (nodes.length - 1)) * 32)}%)`
-        : baseHue;
+    const whitePct =
+      isNestedLeaf && !node.color && nodes.length > 1 ? Math.round((i / (nodes.length - 1)) * 32) : 0;
+    const fill = whitePct > 0 ? `color-mix(in oklab, ${baseHue}, white ${whitePct}%)` : baseHue;
     const out: RechartsTreemapNode = {
       name: node.label,
       value: node.value,
       fill,
+      ink: inkOn(baseHue, whitePct / 100),
     };
     if (node.children?.length) {
       out.children = toRechartsTree(node.children, tokens, paletteIndex);
@@ -106,6 +109,7 @@ interface NodeContentProps {
   name?: string;
   value?: number;
   fill?: string;
+  ink?: string;
   depth?: number;
   children?: unknown[];
   selectedName: string | null;
@@ -126,6 +130,7 @@ function NodeContent({
   name = "",
   value,
   fill,
+  ink,
   depth = 0,
   children,
   selectedName,
@@ -166,13 +171,12 @@ function NodeContent({
         <text
           x={x + 8}
           y={y + 16}
-          fill="rgba(255,255,255,0.95)"
+          fill={ink}
+          stroke="none" // Recharts sets a white one on the group around every tile.
           style={{
             fontFamily: tokens.typography.family.sans,
             fontSize: tokens.typography.scale.label.fontSize,
             fontWeight: 500,
-            textShadow: "0 1px 1px rgba(0,0,0,0.18)",
-            paintOrder: "stroke",
           }}
         >
           {name}
@@ -182,12 +186,12 @@ function NodeContent({
         <text
           x={x + 8}
           y={y + 32}
-          fill="rgba(255,255,255,0.8)"
+          fill={ink}
+          stroke="none" // Recharts sets a white one on the group around every tile.
           style={{
             fontFamily: tokens.typography.family.mono,
             fontSize: tokens.typography.scale.tick.fontSize,
             fontVariantNumeric: "tabular-nums",
-            textShadow: "0 1px 1px rgba(0,0,0,0.18)",
           }}
         >
           {value}

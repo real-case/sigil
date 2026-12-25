@@ -11,6 +11,7 @@ import type { ReactElement } from "react";
 import { ReferenceArea, ReferenceLine } from "recharts";
 import type { LineAnnotation, ReferenceMark } from "../../shared/payloads.js";
 import type { ChartDesignTokens } from "./theme.js";
+import { haloStyle } from "./chart-text.js";
 import {
   BAND_FILL_OPACITY,
   REFERENCE_DASH,
@@ -28,18 +29,13 @@ export interface ReferenceMarkOptions {
   keyPrefix?: string;
 }
 
-// A halo in the surface colour keeps a label legible where it crosses a bar,
-// a line or a band.
 function labelStyle(tokens: ChartDesignTokens, fill: string) {
   return {
     fill,
     fontFamily: tokens.typography.family.sans,
     fontSize: 11.5,
     fontWeight: 600,
-    stroke: tokens.surfaces.surface,
-    strokeWidth: 3,
-    strokeLinejoin: "round" as const,
-    paintOrder: "stroke" as const,
+    ...haloStyle(tokens),
   };
 }
 

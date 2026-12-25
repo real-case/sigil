@@ -484,7 +484,11 @@ export async function detect({ isDashboard, withAxe }: DetectOptions): Promise<F
       [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()),
     );
     for (const owner of owners) {
-      const low = tooLow(owner, styleOf(owner).fill, Number(styleOf(owner).fillOpacity), middle(quads[0]!));
+      const { fill, fillOpacity, stroke, strokeOpacity, strokeWidth, paintOrder } = styleOf(owner);
+      // A stroke painted over the fill covers most of a small glyph: judge that colour.
+      const isOutlined = stroke !== "none" && Number.parseFloat(strokeWidth) >= 1 && !paintOrder.startsWith("stroke");
+      const [ink, opacity] = isOutlined ? [stroke, strokeOpacity] : [fill, fillOpacity];
+      const low = tooLow(owner, ink, Number(opacity), middle(quads[0]!));
       if (low) {
         report("svg-contrast", el, `“${text}” ${low}`);
         break;

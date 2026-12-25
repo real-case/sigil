@@ -26,7 +26,7 @@
     "text": {
       "text":           { "light": "#1A1B1F", "dark": "#F2F3F5", "description": "Primary body / value text." },
       "text-secondary": { "light": "#4D4E55", "dark": "#AEB0B8", "description": "Labels, captions, legend text." },
-      "text-muted":     { "light": "#6E7079", "dark": "#8A8C95", "description": "Tick marks, axis labels, helper copy. ≥ 4.5:1 on bg, surface and tooltip in both themes (pinned by palette.test.ts)." }
+      "text-muted":     { "light": "#6C6E77", "dark": "#8A8C95", "description": "Tick marks, axis labels, helper copy. ≥ 4.5:1 on bg, surface, surface-sunken and tooltip in both themes (pinned by palette.test.ts)." }
     },
 
     "chart": {

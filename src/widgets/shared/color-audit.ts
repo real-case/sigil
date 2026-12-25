@@ -3,7 +3,7 @@
 // Used by `src/__tests__/palette.test.ts` to pin the properties the palette
 // was chosen for (colour-vision-deficiency separation of neighbouring series,
 // WCAG contrast of marks and text), so that a later edit to `theme.ts` cannot
-// quietly undo them. Nothing in a widget bundle imports this module.
+// quietly undo them. Widgets use the contrast part to choose a label's ink (`ink.ts`).
 //
 // Method:
 //   - OKLCH ⇄ OKLab ⇄ linear sRGB per Björn Ottosson's reference formulas.
@@ -96,12 +96,22 @@ export function displayedLinearSrgb(color: string): Rgb {
 
 /** `#RRGGBB` for any supported colour, gamut-clipped. */
 export function toHex(color: string): string {
-  const [r, g, b] = displayedLinearSrgb(color);
+  return linearSrgbToHex(displayedLinearSrgb(color));
+}
+
+function linearSrgbToHex([r, g, b]: Rgb): string {
   const byte = (x: number) =>
-    Math.round(toGamma(x) * 255)
+    Math.round(toGamma(clamp01(x)) * 255)
       .toString(16)
       .padStart(2, "0");
   return `#${byte(r)}${byte(g)}${byte(b)}`.toUpperCase();
+}
+
+/** What `color-mix(in oklab, …)` paints: `share` of `b` in `a`, as `#RRGGBB`. */
+export function mixOklab(a: string, b: string, share: number): string {
+  const [from, to] = [parseColor(a), parseColor(b)];
+  const at = (i: 0 | 1 | 2) => from[i] + (to[i] - from[i]) * share;
+  return linearSrgbToHex(oklabToLinearSrgb([at(0), at(1), at(2)]));
 }
 
 // ----- Colour-vision deficiency ---------------------------------------------

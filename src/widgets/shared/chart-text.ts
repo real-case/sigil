@@ -37,6 +37,19 @@ export function axisCapTextStyle(tokens: ChartDesignTokens) {
   };
 }
 
+/**
+ * A halo in the surface colour: it keeps a label legible where it crosses a
+ * bar, a line or a band.
+ */
+export function haloStyle(tokens: ChartDesignTokens) {
+  return {
+    stroke: tokens.surfaces.surface,
+    strokeWidth: 3,
+    strokeLinejoin: "round" as const,
+    paintOrder: "stroke" as const,
+  };
+}
+
 // ----- Number formatting -------------------------------------------------
 // en-US keeps rendering deterministic across hosts (and matches the design
 // comps); raw values still flow into CSV untouched.

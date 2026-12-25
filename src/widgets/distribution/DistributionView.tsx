@@ -18,7 +18,7 @@ import { ChartHeader } from "../shared/ChartHeader.js";
 import { Toolbar, ToolbarButton, CsvIcon, PngIcon } from "../shared/Toolbar.js";
 import { SigilTooltip, type TooltipRow } from "../shared/SigilTooltip.js";
 import { EmptyState } from "../shared/EmptyState.js";
-import { fmtCompact, fmtNumber, fmtStat } from "../shared/chart-text.js";
+import { fmtCompact, fmtNumber, fmtStat, haloStyle } from "../shared/chart-text.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
 import { useRovingFocus } from "../shared/roving-focus.js";
 import { useMarkMenu } from "../shared/MarkMenu.js";
@@ -318,7 +318,7 @@ export function DistributionView({ payload }: { payload: DistributionPayload }) 
                 strokeWidth={1}
                 strokeDasharray="2 3"
               />
-              <text x={xOf(g.median) + 4} y={y0 + 10} style={{ ...numStyle, fill: tokens.texts.secondary }}>
+              <text x={xOf(g.median) + 4} y={y0 + 10} style={{ ...numStyle, ...haloStyle(tokens), fill: tokens.texts.secondary }}>
                 median {fmtStat(g.median)}
               </text>
             </g>
