@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { fmtTick } from "../widgets/shared/chart-text.js";
 import { fitText, measureText } from "../widgets/shared/fit-text.js";
-import { layoutCategoryAxis, layoutColumnLabels } from "../widgets/shared/label-layout.js";
+import { keepClear, layoutCategoryAxis, layoutColumnLabels, layoutRowAxis, packRows } from "../widgets/shared/label-layout.js";
 
 // Without a canvas every letter counts 0.6 em wide, so 10 px text is 6 px a letter.
 const font = { fontFamily: "sans-serif", fontSize: 10 };
@@ -84,5 +85,58 @@ describe("layoutColumnLabels", () => {
 
   it("draws nothing over a taller column", () => {
     expect(labels([90_000, 10_000, 90_000], 14)[1]).toBe("");
+  });
+});
+
+describe("layoutRowAxis", () => {
+  it("names every row while there is height for it, then every second one", () => {
+    expect(layoutRowAxis({ names: names(10, "Region"), width: 400, height: 200, font }).step).toBe(1);
+    const { step, texts } = layoutRowAxis({ names: names(20, "Region"), width: 400, height: 200, font });
+    expect(step).toBe(2);
+    expect(texts.slice(0, 3)).toEqual(["Region", "", "Region"]);
+  });
+
+  it("leaves more than half of a narrow chart to the bars", () => {
+    expect(layoutRowAxis({ names: names(3, "A very long name of a region"), width: 200, height: 200, font }).width).toBeLessThan(100);
+  });
+});
+
+describe("keepClear", () => {
+  const box = (left: number) => ({ left, right: left + 20, top: 0, bottom: 10 });
+
+  it("lets the first in order win, and spares a label its own mark", () => {
+    expect([...keepClear([box(0), box(10), box(40)], [box(0)], [1, 0, 2])]).toEqual([0, 2]);
+    expect([...keepClear([box(0), box(10), box(40)], [], [1, 0, 2])]).toEqual([1, 2]);
+  });
+});
+
+describe("packRows", () => {
+  it("puts neighbouring labels in different rows", () => {
+    const placed = packRows([{ x: 0, name: "Pricing change" }, { x: 30, name: "Campaign" }], 2, 300, font);
+    expect(placed.map((l) => l.row)).toEqual([0, 1]);
+    expect(placed.map((l) => l.left)).toEqual([0, 30]);
+  });
+
+  it("keeps a label at the right edge inside the plot", () => {
+    const [label] = packRows([{ x: 290, name: "Launch" }], 2, 300, font);
+    expect(label).toEqual({ text: "Launch", left: 264, row: 0 });
+  });
+
+  it("shortens or drops what has no room, and never overlaps", () => {
+    const points = Array.from({ length: 8 }, (_, i) => ({ x: i * 20, name: "Marketing campaign" }));
+    const placed = packRows(points, 2, 160, font).filter((l) => l.text);
+    for (const row of [0, 1]) {
+      const inRow = placed.filter((l) => l.row === row);
+      inRow.slice(1).forEach((l, i) => {
+        expect(l.left).toBeGreaterThanOrEqual(inRow[i]!.left + measureText(inRow[i]!.text, font));
+      });
+    }
+  });
+});
+
+describe("fmtTick", () => {
+  it("never writes two ticks of one axis the same way", () => {
+    const ticks = [0.00005, 0.0001, 0.25, 0.5, 15_000, 999_999, 1_125_000, 1_250_000];
+    expect(ticks.map(fmtTick)).toEqual(["0.00005", "0.0001", "0.25", "0.5", "15,000", "999,999", "1.125M", "1.25M"]);
   });
 });

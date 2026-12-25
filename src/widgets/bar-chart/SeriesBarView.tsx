@@ -44,6 +44,10 @@ import {
   fmtStat,
 } from "../shared/chart-text.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
+import { columnAxisProps, rowAxisProps } from "../shared/CategoryTick.js";
+import { useFontLoads } from "../shared/fit-text.js";
+import { layoutCategoryAxis, layoutRowAxis } from "../shared/label-layout.js";
+import { useContainerWidth } from "../shared/use-container-width.js";
 import { toCsv, copyText, copySvgAsPng, type CsvCell } from "../shared/export-utils.js";
 import { useLegendState } from "../shared/legend-state.js";
 import { useMarkMenu } from "../shared/MarkMenu.js";
@@ -59,13 +63,10 @@ const SEGMENT_GAP = 1.5;
 const LINE_STROKE_WIDTH = 2.4;
 const HORIZONTAL_ROW_STACKED = 46;
 const HORIZONTAL_ROW_PER_BAR = 18;
-const HORIZONTAL_LABEL_MAX = 16;
-const VERTICAL_LABEL_MAX = 12;
-const ROTATE_AFTER_ITEMS = 6;
-const ROTATE_AFTER_LABEL_LEN = 7;
-
-const truncateLabel = (s: string, max: number): string =>
-  s.length <= max ? s : `${s.slice(0, max - 1)}…`;
+const VALUE_AXIS_WIDTH = 52;
+const RIGHT_AXIS_WIDTH = 60;
+const MARGIN = { right: 16, bottom: 8, left: 8 };
+const HORIZONTAL_VALUE_AXIS_HEIGHT = 30;
 
 const isLine = (s: BarSeries) => s.mark === "line";
 
@@ -85,6 +86,8 @@ export function SeriesBarView({
   const { focused, muted, setFocused, toggleMute, opacityFor } =
     useLegendState({ unfocusedOpacity: 0.32 });
   const canvasRef = useRef<HTMLDivElement>(null);
+  const width = useContainerWidth(canvasRef);
+  useFontLoads();
   const probe = useRef<ActiveDatum | null>(null);
   const menu = useMarkMenu(payload.title, payload.followUps);
   // Defaults mirror the render_bar_chart handler, for the tile path.
@@ -122,11 +125,6 @@ export function SeriesBarView({
   const anyNegative = series.some((s) => !isLine(s) && s.data.some((d) => d.value < 0));
   const anyPositive = series.some((s) => !isLine(s) && s.data.some((d) => d.value > 0));
   const barTotal = barIdx.reduce((sum, i) => sum + totals[i]!, 0);
-  const longestLabel = categories.reduce((m, c) => Math.max(m, c.length), 0);
-  const needsRotation =
-    !isHorizontal &&
-    (categories.length > ROTATE_AFTER_ITEMS || longestLabel > ROTATE_AFTER_LABEL_LEN);
-
   const copyCsv = () =>
     copyText(
       toCsv(
@@ -160,6 +158,24 @@ export function SeriesBarView({
         ),
       )
     : 360;
+  const top = 12 + referenceHeadroom(reference);
+  const columns = isHorizontal
+    ? null
+    : layoutCategoryAxis({
+        names: categories,
+        width,
+        left: MARGIN.left + VALUE_AXIS_WIDTH,
+        right: MARGIN.right + (hasRight ? RIGHT_AXIS_WIDTH : 0),
+        font: categoryStyle,
+      });
+  const rowAxis = isHorizontal
+    ? layoutRowAxis({
+        names: categories,
+        width,
+        height: chartHeight - top - MARGIN.bottom - HORIZONTAL_VALUE_AXIS_HEIGHT,
+        font: categoryStyle,
+      })
+    : null;
 
   const kind = [
     isHorizontal ? "horizontal" : "",
@@ -249,7 +265,7 @@ export function SeriesBarView({
                 data={rows}
                 layout={isHorizontal ? "vertical" : "horizontal"}
                 stackOffset={stacked ? "sign" : undefined}
-                margin={{ top: 12 + referenceHeadroom(reference), right: 16, bottom: 8, left: 8 }}
+                margin={{ ...MARGIN, top, left: MARGIN.left + (columns?.lead ?? 0) }}
                 barCategoryGap={stacked ? "28%" : "18%"}
                 barGap={2}
               >
@@ -270,17 +286,12 @@ export function SeriesBarView({
                       tickFormatter={valueTick}
                       axisLine={false}
                       tickLine={false}
-                      height={30}
+                      height={HORIZONTAL_VALUE_AXIS_HEIGHT}
                     />
                     <YAxis
                       type="category"
                       dataKey="label"
-                      width={Math.max(56, Math.min(28 + Math.min(longestLabel, HORIZONTAL_LABEL_MAX) * 7.5, 176))}
-                      tick={categoryStyle}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(v: string) => truncateLabel(v, HORIZONTAL_LABEL_MAX)}
-                      interval={0}
+                      {...(rowAxis && rowAxisProps(rowAxis, categories, categoryStyle))}
                     />
                   </>
                 ) : (
@@ -288,14 +299,7 @@ export function SeriesBarView({
                     <XAxis
                       type="category"
                       dataKey="label"
-                      tick={categoryStyle}
-                      axisLine={false}
-                      tickLine={false}
-                      interval={0}
-                      tickFormatter={(v: string) => truncateLabel(v, VERTICAL_LABEL_MAX)}
-                      height={needsRotation ? 80 : 34}
-                      angle={needsRotation ? -35 : 0}
-                      textAnchor={needsRotation ? "end" : "middle"}
+                      {...(columns && columnAxisProps(columns, categories, categoryStyle))}
                     />
                     <YAxis
                       yAxisId="left"
@@ -306,7 +310,7 @@ export function SeriesBarView({
                       tickFormatter={valueTick}
                       axisLine={false}
                       tickLine={false}
-                      width={52}
+                      width={VALUE_AXIS_WIDTH}
                     />
                     {hasRight && (
                       <YAxis
@@ -317,7 +321,7 @@ export function SeriesBarView({
                         tickFormatter={(v: number) => fmtCompact(v)}
                         axisLine={false}
                         tickLine={false}
-                        width={60}
+                        width={RIGHT_AXIS_WIDTH}
                         label={{
                           value: ylabelRight,
                           angle: 90,

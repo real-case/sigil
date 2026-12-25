@@ -30,14 +30,17 @@ import { Toolbar, ToolbarButton, CsvIcon, PngIcon } from "../shared/Toolbar.js";
 import { SigilTooltip, type TooltipRow } from "../shared/SigilTooltip.js";
 import { ValueLegend } from "../shared/ValueLegend.js";
 import { EmptyState } from "../shared/EmptyState.js";
-import { annotationMarks, referenceHeadroom, referenceMarks } from "../shared/ReferenceLayer.js";
+import { AnnotationLabels, annotationHeadroom, annotationMarks, referenceHeadroom, referenceMarks } from "../shared/ReferenceLayer.js";
 import {
   tickTextStyle,
   axisCapTextStyle,
   fmtCompact,
   fmtNumber,
+  fmtTick,
   fmtStat,
 } from "../shared/chart-text.js";
+import { useFontLoads } from "../shared/fit-text.js";
+import { valueAxisWidth } from "../shared/value-axis.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
 import { toCsv, copyText, copySvgAsPng, type CsvCell } from "../shared/export-utils.js";
 import { useLegendState } from "../shared/legend-state.js";
@@ -81,6 +84,7 @@ export function LineChartView({ payload }: { payload: LineChartPayload }) {
   const { focused, muted, setFocused, toggleMute, opacityFor } =
     useLegendState({ unfocusedOpacity: 0.2 });
   const canvasRef = useRef<HTMLDivElement>(null);
+  useFontLoads();
   const probe = useRef<ActiveDatum | null>(null);
   const menu = useMarkMenu(payload.title, payload.followUps);
   // Set below, after the early return; the key handler reads it at key time.
@@ -167,6 +171,7 @@ export function LineChartView({ payload }: { payload: LineChartPayload }) {
   const pos = (v: number) => (span > 0 ? ((v - floor) / span) * 100 : 50);
 
   const tickStyle = tickTextStyle(tokens);
+  const values = series.flatMap((s) => [...s.data, ...(s.compare?.data ?? [])].map((d) => d.y));
   const capStyle = axisCapTextStyle(tokens);
 
   // Dash patterns as a second channel: on request (`patterns`, a series'
@@ -473,7 +478,7 @@ export function LineChartView({ payload }: { payload: LineChartPayload }) {
                           }
                         : undefined
                     }
-                    margin={{ top: 8, right: 10, bottom: 0, left: 0 }}
+                    margin={{ top: annotations?.length ? 8 + referenceHeadroom(reference) + annotationHeadroom(annotations) : 8, right: 10, bottom: 0, left: 0 }}
                   >
                     {gradientDefs(i)}
                     <CartesianGrid stroke={tokens.chartLines.grid} horizontal vertical={false} />
@@ -505,6 +510,7 @@ export function LineChartView({ payload }: { payload: LineChartPayload }) {
                     />
                     {referenceMarks(reference, tokens)}
                     {annotationMarks(annotations, tokens)}
+                    <AnnotationLabels annotations={annotations} reference={reference} tokens={tokens} />
                     {ghostFor(i)}
                     {linesFor(i)}
                     <ActiveDatumProbe into={probe} />
@@ -550,8 +556,7 @@ export function LineChartView({ payload }: { payload: LineChartPayload }) {
                 : undefined
             }
             margin={{
-              // Annotation labels sit inside the plot's top edge, two rows deep.
-              top: annotations?.length ? 30 : 12 + referenceHeadroom(reference),
+              top: 12 + referenceHeadroom(reference) + annotationHeadroom(annotations),
               right: 16,
               bottom: 8,
               left: ylabel ? 8 : 0,
@@ -592,6 +597,7 @@ export function LineChartView({ payload }: { payload: LineChartPayload }) {
               axisLine={{ stroke: tokens.chartLines.axis }}
               tickLine={false}
               height={xlabel ? 46 : 30}
+              minTickGap={16}
               label={
                 xlabel
                   ? {
@@ -606,9 +612,10 @@ export function LineChartView({ payload }: { payload: LineChartPayload }) {
             />
             <YAxis
               tick={tickStyle}
+              tickFormatter={fmtTick}
               axisLine={false}
               tickLine={false}
-              width={ylabel ? 60 : 44}
+              width={valueAxisWidth(values, { reference, font: tickStyle, caption: ylabel !== undefined })}
               label={
                 ylabel
                   ? {
@@ -647,6 +654,7 @@ export function LineChartView({ payload }: { payload: LineChartPayload }) {
             />
             {referenceMarks(reference, tokens)}
             {annotationMarks(annotations, tokens)}
+            <AnnotationLabels annotations={annotations} reference={reference} tokens={tokens} />
             {ghosts}
             {lines}
             <ActiveDatumProbe into={probe} />
