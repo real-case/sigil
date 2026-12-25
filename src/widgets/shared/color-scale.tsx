@@ -10,6 +10,7 @@
 
 import type { ChartDesignTokens } from "./theme.js";
 import { mixOklab } from "./color-audit.js";
+import { fmtPrecise } from "./chart-text.js";
 import { inkOn } from "./ink.js";
 
 export type ColorScaleKind = "sequential" | "diverging";
@@ -89,7 +90,6 @@ export function scaleInk(
   };
 }
 
-const DEFAULT_FMT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
 const LEGEND_SAMPLES = 13;
 const LEGEND_WIDTH = 160;
 
@@ -101,7 +101,7 @@ export function ColorScaleLegend({
   colorAt,
   tokens,
   midpoint,
-  format = (n) => DEFAULT_FMT.format(n),
+  format = fmtPrecise,
 }: {
   min: number;
   max: number;

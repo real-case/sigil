@@ -148,7 +148,7 @@ A box plot of 12 groups, the most the schema allows, fits the budget at every wi
 |---|---|---|---|---|---|---|
 | STATE-1 | copy feedback | major | "Copied" replaces the button text and disables the button, and no live region announces it. No widget has a live region. | `src/widgets/shared/Toolbar.tsx` | open | |
 | STATE-2 | toolbar | minor | Toolbar text is 10.5 px, the smallest text on every chart. | `.sigil-toolbar-btn` in `src/widgets/shared/styles.css` | open | |
-| STATE-3 | numbers | minor | Number formatting mixes fixed `en-US` with the browser locale, so two widgets can write one number in two ways. | `src/widgets/shared/chart-text.ts` against the stat-panel, map and heatmap views and `color-scale.tsx` | open | |
+| STATE-3 | numbers | minor | Number formatting mixes fixed `en-US` with the browser locale, so two widgets can write one number in two ways. | `src/widgets/shared/chart-text.ts` against the stat-panel, map and heatmap views and `color-scale.tsx` | fixed | [#87](https://github.com/real-case/sigil/pull/87) |
 
 Not audited yet: loading, empty, error, tooltip and drill-down menu. They are task P7.T1 of the plan.
 

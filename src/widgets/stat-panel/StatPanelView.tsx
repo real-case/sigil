@@ -1,3 +1,4 @@
+import { fmtNumber, fmtPrecise } from "../shared/chart-text.js";
 import type { StatItem, StatPanelPayload, StatStatus } from "../../shared/payloads.js";
 import { useTheme, type ChartDesignTokens } from "../shared/theme.js";
 import { Card } from "../shared/Card.js";
@@ -8,14 +9,12 @@ import { EmptyState } from "../shared/EmptyState.js";
 import { toCsv, copyText, type CsvCell } from "../shared/export-utils.js";
 import { sparkPoints, type SparkBox } from "../shared/sparkline-geometry.js";
 
-const NUMBER_FMT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
-const DELTA_FMT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const CARD_MIN_WIDTH = 168;
 
 type DeltaTone = "success" | "danger" | "muted";
 
 function formatValue(value: string | number): string {
-  return typeof value === "number" ? NUMBER_FMT.format(value) : value;
+  return typeof value === "number" ? fmtPrecise(value) : value;
 }
 
 function deltaTone(delta: number, higherIsBetter: boolean): DeltaTone {
@@ -99,7 +98,7 @@ function Sparkline({
       // The trend series appears nowhere else on the card, so the sparkline is
       // the only place it exists — name it after the metric it belongs to and
       // spell out the span it draws, rather than hiding it from assistive tech.
-      aria-label={`${label} trend: ${n} points, ${NUMBER_FMT.format(values[0]!)} to ${NUMBER_FMT.format(values[n - 1]!)}`}
+      aria-label={`${label} trend: ${n} points, ${fmtPrecise(values[0]!)} to ${fmtPrecise(values[n - 1]!)}`}
       style={{ display: "block" }}
     >
       <defs>
@@ -250,7 +249,7 @@ function StatCard({
                 {arrow}
               </span>
               {delta! > 0 ? "+" : ""}
-              {DELTA_FMT.format(delta!)}
+              {fmtNumber(delta!)}
               {deltaUnit}
             </span>
             {deltaCaption && (
@@ -298,7 +297,7 @@ function StatCard({
                 color: tokens.texts.muted,
               }}
             >
-              {Math.round(pct)}% of {NUMBER_FMT.format(target!)}
+              {Math.round(pct)}% of {fmtPrecise(target!)}
               {unit ? (unit === "%" ? unit : ` ${unit}`) : ""}
             </span>
           </div>

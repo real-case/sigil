@@ -8,13 +8,13 @@ import type {
 import { useTheme, type ChartDesignTokens } from "../shared/theme.js";
 import { Toolbar, ToolbarButton, CsvIcon, PngIcon } from "../shared/Toolbar.js";
 import { EmptyState } from "../shared/EmptyState.js";
+import { fmtPrecise } from "../shared/chart-text.js";
 import { ColorScaleLegend, colorScale } from "../shared/color-scale.js";
 import { useRovingFocus } from "../shared/roving-focus.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
 import { toCsv, copyText, copySvgAsPng, type CsvCell } from "../shared/export-utils.js";
 import { scopeGeo, regionName, type RegionFeature, type ScopeGeo } from "./geo.js";
 
-const NUMBER_FMT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
 const MIN_HEIGHT = 200;
 const MAX_HEIGHT = 520;
 const BUBBLE_R_MIN = 3;
@@ -134,7 +134,7 @@ function BubbleSizeLegend({
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              {NUMBER_FMT.format(v)}
+              {fmtPrecise(v)}
             </span>
           </div>
         );
@@ -367,7 +367,7 @@ export function MapView({ payload }: { payload: MapPayload }) {
                       role="option"
                       tabIndex={tabIndex}
                       aria-selected={isSelected}
-                      aria-label={`${regionName(f)}: ${NUMBER_FMT.format(value)}`}
+                      aria-label={`${regionName(f)}: ${fmtPrecise(value)}`}
                       d={geoMemo.drawPath(f)}
                       fill={fillFor(f)}
                       fillOpacity={dimmed ? 0.28 : 1}
@@ -407,7 +407,7 @@ export function MapView({ payload }: { payload: MapPayload }) {
                       className="sigil-mark"
                       role="option"
                       tabIndex={tabIndex}
-                      aria-label={`${name}: ${NUMBER_FMT.format(p.value)}`}
+                      aria-label={`${name}: ${fmtPrecise(p.value)}`}
                       cx={x}
                       cy={y}
                       r={radiusFor(p.value)}
@@ -506,7 +506,7 @@ export function MapView({ payload }: { payload: MapPayload }) {
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              {NUMBER_FMT.format(tooltip.value)}
+              {fmtPrecise(tooltip.value)}
             </div>
             {valueLabel && (
               <div

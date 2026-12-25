@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Treemap, ResponsiveContainer, Tooltip } from "recharts";
 import type { TreemapPayload, TreemapNode } from "../../shared/payloads.js";
 import { useTheme, type ChartDesignTokens, seriesColor } from "../shared/theme.js";
+import { fmtNumber } from "../shared/chart-text.js";
 import { inkOn } from "../shared/ink.js";
 import { useRovingFocus, type RovingFocus } from "../shared/roving-focus.js";
 import { Toolbar, ToolbarButton, CsvIcon, PngIcon } from "../shared/Toolbar.js";
@@ -194,7 +195,7 @@ function NodeContent({
             fontVariantNumeric: "tabular-nums",
           }}
         >
-          {value}
+          {fmtNumber(value)}
         </text>
       )}
     </>
@@ -221,7 +222,7 @@ function NodeContent({
       className="sigil-mark"
       role="button"
       aria-pressed={selectedName === name}
-      aria-label={`${leafPaths.get(name) ?? name}${value === undefined ? "" : `: ${value}`}`}
+      aria-label={`${leafPaths.get(name) ?? name}${value === undefined ? "" : `: ${fmtNumber(value)}`}`}
       ref={item.ref}
       tabIndex={index === undefined ? -1 : item.tabIndex}
       onFocus={item.onFocus}

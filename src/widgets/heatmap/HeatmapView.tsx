@@ -8,7 +8,8 @@ import { useRovingFocus } from "../shared/roving-focus.js";
 import { useMarkMenu } from "../shared/MarkMenu.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
 import { toCsv, copyText, copySvgAsPng, type CsvCell } from "../shared/export-utils.js";
-import { cohortAverage, fmtCohortSize, fmtPercent } from "./cohort-math.js";
+import { fmtCompact, fmtPercent, fmtPrecise } from "../shared/chart-text.js";
+import { cohortAverage } from "./cohort-math.js";
 import { CalendarView } from "./CalendarView.js";
 
 const CHART_HEIGHT = 360;
@@ -24,7 +25,6 @@ const AXIS_TITLE_GUTTER = 22;
 const X_LABEL_TILT_THRESHOLD = 8;
 const CELL_GAP = 2;
 const CELL_RADIUS = 2;
-const NUMBER_FMT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
 // Cohort mode: the size column, the gap above the average row, and the
 // smallest cell that still fits its printed percentage.
 const SIZE_COL_WIDTH = 60;
@@ -122,7 +122,7 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
   const cohort = payload.mode === "cohort";
   const sizes =
     cohort && payload.cohortSizes?.length === yLabels.length ? payload.cohortSizes : undefined;
-  const fmtValue = cohort ? fmtPercent : (v: number) => NUMBER_FMT.format(v);
+  const fmtValue = cohort ? fmtPercent : fmtPrecise;
 
   const lookup = useMemo(
     () => buildLookup(cells, xLabels.length),
@@ -397,7 +397,7 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
                     textAnchor="end"
                     dominantBaseline="middle"
                   >
-                    {fmtCohortSize(size)}
+                    {fmtCompact(size)}
                   </text>
                 ))}
               </g>
@@ -440,7 +440,7 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
                     const interactive = cell !== null && !cell.average;
                     const key = cellKey(x, y);
                     const sizeNote =
-                      cell?.size !== undefined ? ` of ${fmtCohortSize(cell.size)}` : "";
+                      cell?.size !== undefined ? ` of ${fmtCompact(cell.size)}` : "";
                     const drawWidth = Math.max(0, cellWidth - CELL_GAP);
                     const drawHeight = Math.max(0, cellHeight - CELL_GAP);
                     const { ref, tabIndex, onFocus, onKeyDown } = roving.itemProps(index);
@@ -604,8 +604,8 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
             </div>
             {tooltip.cell.size !== undefined && (
               <div style={{ color: "var(--sigil-text-muted)", marginTop: 2 }}>
-                ≈ {NUMBER_FMT.format(Math.round((tooltip.cell.size * tooltip.cell.value) / 100))} of{" "}
-                {NUMBER_FMT.format(tooltip.cell.size)}
+                ≈ {fmtPrecise(Math.round((tooltip.cell.size * tooltip.cell.value) / 100))} of{" "}
+                {fmtPrecise(tooltip.cell.size)}
               </div>
             )}
             {tooltip.cell.average && (
