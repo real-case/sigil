@@ -21,8 +21,7 @@ import { EmptyState } from "../shared/EmptyState.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
 import { useRovingFocus } from "../shared/roving-focus.js";
 import { useMarkMenu } from "../shared/MarkMenu.js";
-import { SCALE_INK } from "../shared/color-scale.js";
-import { contrastRatio } from "../shared/color-audit.js";
+import { inkOn } from "../shared/ink.js";
 import { toCsv, copyText, copySvgAsPng, type CsvCell } from "../shared/export-utils.js";
 import {
   fmtDuration,
@@ -83,9 +82,6 @@ export function stateColors(tokens: ChartDesignTokens, payload: TimelinePayload)
   }
   return colors;
 }
-
-const inkOn = (fill: string) =>
-  contrastRatio(fill, SCALE_INK.dark) >= contrastRatio(fill, SCALE_INK.light) ? SCALE_INK.dark : SCALE_INK.light;
 
 interface TooltipState {
   index: number;

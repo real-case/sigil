@@ -5,7 +5,7 @@
   "status": "approved",
   "version": "1.0",
   "created": "2026-12-24T11:58:43.196Z",
-  "updated": "2026-12-25T11:15:46.776Z",
+  "updated": "2026-12-25T11:20:53.430Z",
   "approved_at": "2026-12-24T12:44:50.442Z",
   "requirements": [
     {
@@ -486,7 +486,9 @@
           "serves": [
             "FR-6"
           ],
-          "links": {}
+          "links": {
+            "spec": "label-contrast"
+          }
         },
         {
           "id": "P3.T6",

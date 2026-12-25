@@ -94,6 +94,12 @@ export const FIXTURES: Fixture[] = [
     clean: `<p style="color:#595959">Muted caption</p>`,
   },
   {
+    name: "SVG text covered by a stroke",
+    rule: "svg-contrast",
+    seeded: svg(`<rect width="200" height="60" fill="#5af"/><g stroke="#fff"><text x="10" y="34" fill="#111">January</text></g>`),
+    clean: svg(`<rect width="200" height="60" fill="#5af"/><g stroke="#fff"><text x="10" y="34" fill="#111" stroke="none">January</text></g>`),
+  },
+  {
     // A halo replaces what is behind the glyphs, unless it is painted over them.
     name: "SVG text with a halo",
     rule: "svg-contrast",

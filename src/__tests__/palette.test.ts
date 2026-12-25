@@ -111,6 +111,7 @@ describe.each(THEMES)("%s text contrast", (_name, t) => {
     bg: t.surfaces.bg,
     surface: t.surfaces.surface,
     surfaceElevated: t.surfaces.surfaceElevated,
+    surfaceSunken: t.surfaces.surfaceSunken,
     tooltip: t.tooltip.background,
   };
 

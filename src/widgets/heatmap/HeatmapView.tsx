@@ -3,7 +3,7 @@ import type { HeatmapPayload, HeatmapCell } from "../../shared/payloads.js";
 import { useTheme } from "../shared/theme.js";
 import { Toolbar, ToolbarButton, CsvIcon, PngIcon } from "../shared/Toolbar.js";
 import { EmptyState } from "../shared/EmptyState.js";
-import { ColorScaleLegend, SCALE_INK, colorScale, scaleInk } from "../shared/color-scale.js";
+import { ColorScaleLegend, colorScale, scaleInk } from "../shared/color-scale.js";
 import { useRovingFocus } from "../shared/roving-focus.js";
 import { useMarkMenu } from "../shared/MarkMenu.js";
 import { chartLabel, countOf } from "../shared/chart-label.js";
@@ -519,7 +519,7 @@ function MatrixHeatmapView({ payload }: { payload: HeatmapPayload }) {
                       y={rowTop(y) + cellHeight / 2}
                       textAnchor="middle"
                       dominantBaseline="central"
-                      fill={SCALE_INK[inkAt(cell.value)]}
+                      fill={inkAt(cell.value)}
                       fillOpacity={cell.average ? 1 : opacityFor(key)}
                       style={{
                         fontFamily: tokens.typography.family.mono,

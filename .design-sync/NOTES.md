@@ -94,7 +94,7 @@ npx storybook build -c .storybook -o "$(git rev-parse --show-toplevel)/.design-s
 - **Pending token drift (0.3.0).** The repo changed colour tokens that the design
   project's `tokens.json` still holds at their 0.2.0 values: the `series` slots
   were reordered (same hues; light amber moved to `oklch(64% 0.16 65)`),
-  `text-muted` became light `#6E7079` / dark `#8A8C95`, and new `sequential` /
+  `text-muted` became light `#6C6E77` / dark `#8A8C95`, and new `sequential` /
   `diverging` ramps were added. [`specs/design-system-tokens.json`](../specs/design-system-tokens.json)
   and `styles-bundle.css` are current; push them to the design project on the
   next DesignSync run.

@@ -307,7 +307,7 @@ export const light: ChartDesignTokens = {
   surfaceBackground: "#FFFFFF",
   textPrimary: "#1A1B1F",
   textSecondary: "#4D4E55",
-  textMuted: "#6E7079",
+  textMuted: "#6C6E77",
   gridLine: "#EBEBED",
   axisLine: "#C6C6CB",
   tooltipBackground: "#FFFFFF",
@@ -325,7 +325,7 @@ export const light: ChartDesignTokens = {
     surfaceSunken: "#F2F2F4",
   },
   borders: { subtle: "#ECECEE", default: "#DDDDE0", strong: "#B8B8BD" },
-  texts: { primary: "#1A1B1F", secondary: "#4D4E55", muted: "#6E7079" },
+  texts: { primary: "#1A1B1F", secondary: "#4D4E55", muted: "#6C6E77" },
   chartLines: { grid: "#EBEBED", axis: "#C6C6CB" },
   tooltip: { background: "#FFFFFF", border: "#DDDDE0", text: "#1A1B1F" },
   semantic: {
