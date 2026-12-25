@@ -19,3 +19,4 @@ export const Sparklines: Story = { args: { payload: payloadById(tableDatasets, "
 export const Medium: Story = { args: { payload: payloadById(tableDatasets, "table-medium") } };
 export const Large: Story = { args: { payload: payloadById(tableDatasets, "table-large") } };
 export const EdgeWideContent: Story = { args: { payload: payloadById(tableDatasets, "table-edge-wide-content") } };
+export const EdgeManyColumns: Story = { args: { payload: payloadById(tableDatasets, "table-edge-many-columns") } };

@@ -142,6 +142,30 @@ export const tableDatasets: Dataset<TablePayload>[] = [
     },
   },
   {
+    id: "table-edge-many-columns",
+    label: "Edge — eight sortable columns",
+    category: "edgeLabels",
+    payload: {
+      title: "Service scorecard",
+      columns: [
+        { key: "service", label: "Service" },
+        { key: "owner", label: "Owner" },
+        { key: "requests", label: "Requests" },
+        { key: "errors", label: "Errors" },
+        { key: "p50", label: "p50, ms" },
+        { key: "p95", label: "p95, ms" },
+        { key: "uptime", label: "Uptime, %" },
+        { key: "cost", label: "Cost, USD" },
+      ],
+      rows: [
+        { service: "gateway", owner: "edge", requests: 91200, errors: 310, p50: 21, p95: 88, uptime: 99.98, cost: 4100 },
+        { service: "auth", owner: "identity", requests: 40300, errors: 95, p50: 34, p95: 140, uptime: 99.95, cost: 1900 },
+        { service: "payments", owner: "billing", requests: 8700, errors: 41, p50: 120, p95: 610, uptime: 99.9, cost: 2600 },
+        { service: "search", owner: "discovery", requests: 55100, errors: 720, p50: 63, p95: 305, uptime: 99.7, cost: 5200 },
+      ],
+    },
+  },
+  {
     id: "table-edge-wide-content",
     label: "Edge — wide text cells",
     category: "edgeLabels",
