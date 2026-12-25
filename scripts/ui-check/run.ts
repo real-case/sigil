@@ -2,7 +2,8 @@
  * `npm run test:ui` — renders every sandbox preset in Chromium, one per page
  * load, and reports what a unit test cannot see: cut or overlapping text,
  * height, tab stops, contrast and axe violations. Known defects are listed in
- * `baseline.json`; anything else fails the run.
+ * `baseline.json`; anything else fails the run. `interactions.ts` adds what only
+ * shows when a widget is used.
  *
  *   npm run test:ui                         every preset, width and theme
  *   npm run test:ui -- --widget bar-chart   one widget
@@ -24,6 +25,7 @@ import { WIDGET_ENTRIES } from "../../src/widgets/sandbox/datasets/index.js";
 import { compare, serialize, toEntries, type BaselineEntry, type State } from "./baseline.js";
 import { detect, type Finding } from "./detectors.js";
 import { FIXTURES, fixturePage } from "./fixtures.js";
+import { INTERACTIONS } from "./interactions.js";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const BASELINE_FILE = resolve(import.meta.dirname, "baseline.json");
@@ -130,7 +132,8 @@ async function buildSandbox(): Promise<string> {
   return pathToFileURL(resolve(OUT_DIR, "index.html")).href;
 }
 
-async function checkState(page: Page, url: string, state: State): Promise<StateResult> {
+/** Opens one preset and says why it did not render properly, or null when it did. */
+async function openState(page: Page, url: string, state: State): Promise<string | null> {
   const { widget, preset, width, theme, host } = state;
   const errors: string[] = [];
   const onError = (error: Error) => errors.push(error.message);
@@ -142,25 +145,46 @@ async function checkState(page: Page, url: string, state: State): Promise<StateR
       .waitForFunction(() => document.documentElement.dataset["ready"], null, { timeout: READY_TIMEOUT_MS })
       .then((handle) => handle.jsonValue())
       .catch(() => undefined);
-    if (errors.length > 0) return { state, findings: [], failure: errors.join("; ") };
-    if (ready !== "true") return { state, findings: [], failure: ready ? "preset not found" : "not ready" };
+    if (errors.length > 0) return errors.join("; ");
+    if (ready !== "true") return ready ? "preset not found" : "not ready";
     // A widget that renders nothing has no findings either.
     const shown = await page.evaluate(() => ({
       widgets: document.querySelectorAll(".sigil-root").length,
       errors: [...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent),
     }));
     if (shown.errors.length !== (EXPECTED_ERRORS[preset] ?? 0)) {
-      return { state, findings: [], failure: `${shown.errors.length} error cards: ${shown.errors.join("; ")}` };
+      return `${shown.errors.length} error cards: ${shown.errors.join("; ")}`;
     }
     if (shown.widgets !== expectedWidgets(state)) {
-      return { state, findings: [], failure: `${shown.widgets} widgets drawn, expected ${expectedWidgets(state)}` };
+      return `${shown.widgets} widgets drawn, expected ${expectedWidgets(state)}`;
     }
-    const findings = await inspect(page, widget === "dashboard", host === "none" && width === AXE_WIDTH);
-    // The layout with a host is the one already checked without it.
-    return { state, findings: host === "none" ? findings : findings.filter((f) => f.rule === "tab-stops") };
+    return null;
   } finally {
     page.off("pageerror", onError);
   }
+}
+
+async function checkState(page: Page, url: string, state: State): Promise<StateResult> {
+  const failure = await openState(page, url, state);
+  if (failure !== null) return { state, findings: [], failure };
+  const { widget, width, host } = state;
+  const findings = await inspect(page, widget === "dashboard", host === "none" && width === AXE_WIDTH);
+  // The layout with a host is the one already checked without it.
+  return { state, findings: host === "none" ? findings : findings.filter((f) => f.rule === "tab-stops") };
+}
+
+async function checkInteractions(browser: Browser, url: string, widget: string | undefined): Promise<boolean> {
+  const context = await newContext(browser);
+  const page = await context.newPage();
+  let ok = true;
+  for (const { name, state, run } of INTERACTIONS) {
+    if (widget !== undefined && state.widget !== widget) continue;
+    const problem = (await openState(page, url, state)) ?? (await run(page));
+    ok &&= problem === null;
+    console.log(problem === null ? `ok      ${name}` : `FAILED  ${name}: ${problem}`);
+  }
+  await context.close();
+  return ok;
 }
 
 async function runStates(browser: Browser, url: string, states: readonly State[]): Promise<StateResult[]> {
@@ -205,7 +229,10 @@ async function checkPresets(
 
   const url = await buildSandbox();
   const started = performance.now();
-  const results = await runStates(browser, url, states);
+  const [results, interactionsPass] = await Promise.all([
+    runStates(browser, url, states),
+    checkInteractions(browser, url, widget),
+  ]);
   const seconds = Math.round((performance.now() - started) / 1000);
 
   const failures = results.filter((r) => r.failure !== undefined);
@@ -216,7 +243,7 @@ async function checkPresets(
   const current = results.flatMap((r) => toEntries(r.state, r.findings));
   console.log(`${results.length} states in ${seconds} s, ${current.length} findings, ${failures.length} failed`);
   // A state that never rendered has no findings, which is not the same as clean.
-  if (failures.length > 0) return false;
+  if (failures.length > 0 || !interactionsPass) return false;
 
   if (updateBaseline) {
     writeFileSync(BASELINE_FILE, serialize([...known.filter((e) => !inRun(e)), ...current]));

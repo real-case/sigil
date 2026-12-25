@@ -13,6 +13,7 @@ import { useEmbedded } from "../shared/embedded.js";
 import { toCsv, copyText, type CsvCell } from "../shared/export-utils.js";
 import { useMarkMenu } from "../shared/MarkMenu.js";
 import { useRovingFocus } from "../shared/roving-focus.js";
+import { useOverflow } from "../shared/use-overflow.js";
 import {
   sparkPoints,
   cellSortValue,
@@ -126,6 +127,8 @@ export function TableView({ payload }: { payload: TablePayload }) {
   // sunken well so it doesn't read as surface-on-surface; standalone it stays
   // raised.
   const embedded = useEmbedded();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrolls = useOverflow(scrollRef);
 
   // Both default to true, matching the render_table handler. Reading them raw
   // made a tile that omitted them silently non-sortable and non-filterable —
@@ -176,8 +179,7 @@ export function TableView({ payload }: { payload: TablePayload }) {
     return copy;
   }, [filtered, sort, sortable, kindByKey]);
 
-  const onHeaderClick = (key: string) => {
-    if (!sortable) return;
+  const cycleSort = (key: string) => {
     setSort((prev) => {
       if (!prev || prev.key !== key) return { key, direction: "asc" };
       if (prev.direction === "asc") return { key, direction: "desc" };
@@ -239,6 +241,9 @@ export function TableView({ payload }: { payload: TablePayload }) {
         </div>
       </div>
       <div
+        ref={scrollRef}
+        // Focusable so that the arrow keys can reach the columns off the edge.
+        {...(scrolls ? { role: "region", tabIndex: 0, "aria-label": `Table: ${title}` } : {})}
         className={`sigil-table-scroll${embedded ? " sigil-table-scroll--embedded" : ""}`}
       >
         {sorted.length === 0 ? (
@@ -257,28 +262,33 @@ export function TableView({ payload }: { payload: TablePayload }) {
                 {columns.map((col) => {
                   const align = alignFor(col, numericByKey[col.key] ?? false);
                   const active = sort?.key === col.key;
-                  const indicator = !sortable
-                    ? ""
-                    : active
-                    ? sort!.direction === "asc"
-                      ? " ↑"
-                      : " ↓"
-                    : "";
                   return (
                     <th
                       key={col.key}
-                      style={{ textAlign: align, cursor: sortable ? "pointer" : "default" }}
-                      onClick={() => onHeaderClick(col.key)}
+                      style={{ textAlign: align }}
                       aria-sort={
-                        active
-                          ? sort!.direction === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
+                        !sortable
+                          ? undefined
+                          : active
+                            ? sort!.direction === "asc"
+                              ? "ascending"
+                              : "descending"
+                            : "none"
                       }
                     >
-                      {col.label}
-                      {indicator}
+                      {sortable ? (
+                        <button
+                          type="button"
+                          className="sigil-table-sort"
+                          style={{ textAlign: align }}
+                          onClick={() => cycleSort(col.key)}
+                        >
+                          {col.label}
+                          {active && <span aria-hidden="true">{sort!.direction === "asc" ? " ↑" : " ↓"}</span>}
+                        </button>
+                      ) : (
+                        col.label
+                      )}
                     </th>
                   );
                 })}
@@ -379,7 +389,27 @@ function TableStyles() {
   padding: 7px 10px;
   user-select: none;
 }
-.sigil-table thead th:hover { color: var(--sigil-text-secondary); }
+/* The button is the header cell: it takes over the cell's padding, so the whole
+   cell stays the click target. */
+.sigil-table thead th:has(> .sigil-table-sort) { padding: 0; }
+.sigil-table-sort {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.sigil-table-sort:hover { color: var(--sigil-text-secondary); }
+.sigil-table-sort:focus-visible,
+.sigil-table-scroll:focus-visible {
+  outline: var(--sigil-focus-ring-width) solid var(--sigil-focus-ring);
+  outline-offset: calc(-1 * var(--sigil-focus-ring-width));
+}
 .sigil-table tbody td {
   padding: 7px 10px;
   border-bottom: 1px solid var(--sigil-border-subtle);

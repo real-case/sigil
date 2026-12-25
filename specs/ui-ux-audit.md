@@ -48,8 +48,8 @@ Limits the check applies: 720 px high (900 px when the widget is narrower than 4
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
 | TABLE-1 | critical | All rows are drawn at once: 200 rows are 9,138 px high at 320 px, with no limit, paging or inner scroll. | `table-large` | `height .sigil-root` | open | |
-| TABLE-2 | major | The area that scrolls sideways cannot take focus, so its hidden columns are out of reach from the keyboard. | `table-edge-wide-content` at 320 px; `src/widgets/table/TableView.tsx` | `axe/scrollable-region-focusable .sigil-table-scroll` | open | |
-| TABLE-3 | major | Sorting is mouse-only: the click handler sits on `<th>`, with no button, focus or key handling. | `src/widgets/table/TableView.tsx`, `onHeaderClick` | — | open | |
+| TABLE-2 | major | The area that scrolls sideways cannot take focus, so its hidden columns are out of reach from the keyboard. | `table-edge-wide-content` at 320 px; `src/widgets/table/TableView.tsx` | `axe/scrollable-region-focusable .sigil-table-scroll` | fixed | [#85](https://github.com/real-case/sigil/pull/85) |
+| TABLE-3 | major | Sorting is mouse-only: the click handler sits on `<th>`, with no button, focus or key handling. | `src/widgets/table/TableView.tsx`, `onHeaderClick` | — | fixed | [#85](https://github.com/real-case/sigil/pull/85) |
 
 ### scatter-chart
 
@@ -99,8 +99,8 @@ A tile repeats the defects of its widget. The findings here are those that tiles
 | DASH-3 | critical | At 320 px the legend of a chart tile loses the names, or the right-hand figures, altogether. | `dashboard-overview`, `dashboard-minimal` | `cut-text tile .sigil-leg-name`, `cut-text tile .sigil-leg-pct`, `shortened-text tile .sigil-leg-name` | fixed | [#80](https://github.com/real-case/sigil/pull/80), one column on a narrow dashboard |
 | DASH-4 | major | Ticks, value labels and annotation labels of chart tiles overlap, on a 768 px dashboard too. | `dashboard-overview`, `dashboard-product-template` | `overlap tile .recharts-text`, `overlap tile .recharts-layer text` | open | |
 | DASH-5 | major | A bar tile with 20 bars is 1,688 px high for the same reason as BAR-1. | `dashboard-overview` | `height tile .sigil-root` | open | |
-| DASH-6 | major | Muted text on the sunken surface of embedded cards and tables is 4.41:1 in the light theme. | `dashboard-minimal`; `textMuted` in `src/widgets/shared/theme.ts` | `contrast tile .sigil-stat-card span`, `contrast tile .sigil-table th` | open | |
-| DASH-7 | major | A table tile that scrolls sideways cannot take focus, as in TABLE-2. | `dashboard-overview` at 320 px | `axe/scrollable-region-focusable tile .sigil-table-scroll` | open | |
+| DASH-6 | major | Muted text on the sunken surface of embedded cards and tables is 4.41:1 in the light theme. | `dashboard-minimal`; `textMuted` in `src/widgets/shared/theme.ts` | `contrast tile .sigil-stat-card span`, `contrast tile .sigil-table-sort` | open | |
+| DASH-7 | major | A table tile that scrolls sideways cannot take focus, as in TABLE-2. | `dashboard-overview` at 320 px | `axe/scrollable-region-focusable tile .sigil-table-scroll` | fixed | [#85](https://github.com/real-case/sigil/pull/85) |
 | DASH-8 | major | Node names in a sankey tile are shortened with no full version, as in SANK-1. | `dashboard-flow` at 480 px | `shortened-text tile .recharts-layer text` | open | |
 | DASH-9 | major | Funnel tiles lose the right-hand end of their percentages and drop-off text, at 768 px too. Same cause as FUN-1. | `dashboard-product-template` | `svg-cut-text tile .sigil-canvas text`, `svg-cut-text tile .sigil-mark text` | open | |
 | DASH-10 | minor | Marker labels of a timeline tile and month names of a calendar tile overlap, as in TIME-1 and HEAT-4. | `dashboard-red-sections`, `dashboard-product-template` | `overlap tile .sigil-canvas text` | open | |
