@@ -79,7 +79,7 @@ Limits the check applies: 720 px high (900 px when the widget is narrower than 4
 
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
-| STAT-1 | critical | At 320 px the edge of a card cuts through its value or its status badge, so a wrong number can be read. | `stat-medium`, `stat-rich`, `stat-edge-labels` | `cut-text .sigil-stat-card span` | open | |
+| STAT-1 | critical | At 320 px the edge of a card cuts through its value or its status badge, so a wrong number can be read. | `stat-medium`, `stat-rich`, `stat-edge-labels` | `cut-text .sigil-stat-card span` | fixed | [#93](https://github.com/real-case/sigil/pull/93) |
 | STAT-2 | critical | All cards are drawn at once: 60 of them are 7,416 px high at 320 px. | `stat-max` | `height .sigil-root` | open | |
 
 ### sankey
@@ -95,7 +95,7 @@ A tile repeats the defects of its widget. The findings here are those that tiles
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
 | DASH-1 | major | The toolbar of a chart tile does not wrap or shrink, so "Copy PNG" lies outside the tile and cannot be pressed at 320 px. | every dashboard preset at 320 and 480 px | `cut-text tile .sigil-toolbar-btn span` | fixed | [#80](https://github.com/real-case/sigil/pull/80), one column on a narrow dashboard |
-| DASH-2 | critical | At 320 px stat cards in a tile cut their values and badges: "612,000" reads "612,00". | `dashboard-overview` | `cut-text tile .sigil-stat-card span` | open | |
+| DASH-2 | critical | At 320 px stat cards in a tile cut their values and badges: "612,000" reads "612,00". | `dashboard-overview` | `cut-text tile .sigil-stat-card span` | fixed | [#93](https://github.com/real-case/sigil/pull/93) |
 | DASH-3 | critical | At 320 px the legend of a chart tile loses the names, or the right-hand figures, altogether. | `dashboard-overview`, `dashboard-minimal` | `cut-text tile .sigil-leg-name`, `cut-text tile .sigil-leg-pct`, `shortened-text tile .sigil-leg-name` | fixed | [#80](https://github.com/real-case/sigil/pull/80), one column on a narrow dashboard |
 | DASH-4 | major | Ticks, value labels and annotation labels of chart tiles overlap, on a 768 px dashboard too. | `dashboard-overview`, `dashboard-product-template` | `overlap tile .recharts-text` | fixed | [#89](https://github.com/real-case/sigil/pull/89) |
 | DASH-5 | major | A bar tile with 20 bars is 1,688 px high for the same reason as BAR-1. | `dashboard-overview` | `height tile .sigil-root` | open | |
