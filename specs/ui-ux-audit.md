@@ -102,7 +102,7 @@ A tile repeats the defects of its widget. The findings here are those that tiles
 | DASH-6 | major | Muted text on the sunken surface of embedded cards and tables is 4.41:1 in the light theme. | `dashboard-minimal`; `textMuted` in `src/widgets/shared/theme.ts` | `contrast tile .sigil-stat-card span`, `contrast tile .sigil-table-sort` | fixed | [#86](https://github.com/real-case/sigil/pull/86) |
 | DASH-7 | major | A table tile that scrolls sideways cannot take focus, as in TABLE-2. | `dashboard-overview` at 320 px | `axe/scrollable-region-focusable tile .sigil-table-scroll` | fixed | [#85](https://github.com/real-case/sigil/pull/85) |
 | DASH-8 | major | Node names in a sankey tile are shortened with no full version, as in SANK-1. | `dashboard-flow` at 480 px | `shortened-text tile .recharts-layer text` | open | |
-| DASH-9 | major | Funnel tiles lose the right-hand end of their percentages and drop-off text, at 768 px too. Same cause as FUN-1. | `dashboard-product-template` | `svg-cut-text tile .sigil-canvas text`, `svg-cut-text tile .sigil-mark text` | open | |
+| DASH-9 | major | Funnel tiles lose the right-hand end of their percentages and drop-off text, at 768 px too. Same cause as FUN-1. | `dashboard-product-template` | `svg-cut-text tile .sigil-canvas text`, `svg-cut-text tile .sigil-mark text` | fixed | [#90](https://github.com/real-case/sigil/pull/90) |
 | DASH-10 | minor | Marker labels of a timeline tile and month names of a calendar tile overlap, as in TIME-1 and HEAT-4. | `dashboard-red-sections`, `dashboard-product-template` | `overlap tile .sigil-canvas text` | open | |
 
 ### map
@@ -113,9 +113,9 @@ No finding from the check at any width or theme. The manual audit has not been d
 
 | Id | Severity | Finding | Evidence | Checks | Status | Pull request or reason |
 |---|---|---|---|---|---|---|
-| FUN-1 | critical | The right edge cuts the share of the first stage and the drop-off text: at 320 px "37.1% continued · −30.3K" reads "37.1% continued · −30.", so a wrong number can be read. | `funnel-small` at 320 px, `funnel-edge-labels` at 480 px | `svg-cut-text .sigil-canvas text`, `svg-cut-text .sigil-mark text` | open | |
-| FUN-2 | major | The drop-off labels above vertical bars run into their neighbours. | `funnel-medium-vertical` at 320 px | `overlap .sigil-mark text` | open | |
-| FUN-3 | minor | The caption under the headline figure shortens both stage names, and the rows do the same. | `funnel-edge-labels` at every width | `shortened-text .sigil-kpi-caption` | open | |
+| FUN-1 | critical | The right edge cuts the share of the first stage and the drop-off text: at 320 px "37.1% continued · −30.3K" reads "37.1% continued · −30.", so a wrong number can be read. | `funnel-small` at 320 px, `funnel-edge-labels` at 480 px | `svg-cut-text .sigil-canvas text`, `svg-cut-text .sigil-mark text` | fixed | [#90](https://github.com/real-case/sigil/pull/90) |
+| FUN-2 | major | The drop-off labels above vertical bars run into their neighbours. | `funnel-medium-vertical` at 320 px | `overlap .sigil-mark text` | fixed | [#90](https://github.com/real-case/sigil/pull/90) |
+| FUN-3 | minor | The caption under the headline figure shortens both stage names, and the rows do the same. | `funnel-edge-labels` at every width | `shortened-text .sigil-kpi-caption` | fixed | [#90](https://github.com/real-case/sigil/pull/90) |
 | FUN-4 | major | 20 stages are 1,271 px high at 320 px and 1,208 px at 768 px. | `funnel-max` | `height .sigil-root` | open | |
 
 ### info-card

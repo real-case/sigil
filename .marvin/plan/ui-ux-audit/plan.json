@@ -5,7 +5,7 @@
   "status": "approved",
   "version": "1.0",
   "created": "2026-12-24T11:58:43.196Z",
-  "updated": "2026-12-25T11:44:58.240Z",
+  "updated": "2026-12-25T11:49:52.831Z",
   "approved_at": "2026-12-24T12:44:50.442Z",
   "requirements": [
     {
@@ -556,7 +556,9 @@
           "serves": [
             "FR-3"
           ],
-          "links": {}
+          "links": {
+            "spec": "funnel-narrow"
+          }
         },
         {
           "id": "P4.T4",
