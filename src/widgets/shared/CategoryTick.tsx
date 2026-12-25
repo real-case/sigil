@@ -16,7 +16,7 @@ interface CategoryTickProps {
 }
 
 /** A category name along an axis. */
-function CategoryTick({ x, y, text, name, tilt = 0, side = "below", style }: CategoryTickProps) {
+export function CategoryTick({ x, y, text, name, tilt = 0, side = "below", style }: CategoryTickProps) {
   if (!text) return null;
   return (
     <g>
