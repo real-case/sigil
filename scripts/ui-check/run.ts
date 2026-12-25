@@ -67,12 +67,11 @@ function expectedWidgets({ widget, preset }: State): number {
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
-async function newContext(browser: Browser): Promise<BrowserContext> {
+async function newContext(browser: Browser, locale = "en-US", timezoneId = "UTC"): Promise<BrowserContext> {
   const context = await browser.newContext({
     reducedMotion: "reduce",
-    // Some widgets still format with the browser's locale.
-    locale: "en-US",
-    timezoneId: "UTC",
+    locale,
+    timezoneId,
   });
   // esbuild wraps named functions in `__name`, which a serialised one still calls.
   await context.addInitScript("globalThis.__name = (fn) => fn;");
@@ -187,6 +186,37 @@ async function checkInteractions(browser: Browser, url: string, widget: string |
   return ok;
 }
 
+/**
+ * One number must read the same whatever the browser speaks: every preset is
+ * drawn for a German reader in Tokyo and compared with the usual picture.
+ */
+async function checkLocale(browser: Browser, url: string, presets: readonly State[]): Promise<boolean> {
+  const usual = await newContext(browser);
+  const other = await newContext(browser, "de-DE", "Asia/Tokyo");
+  const pages = [await usual.newPage(), await other.newPage()] as const;
+  const textOf = async (page: Page, state: State) => {
+    const failure = await openState(page, url, state);
+    if (failure !== null) return [failure];
+    return page.evaluate(() =>
+      [...document.querySelectorAll("#root *")].flatMap((el) => [
+        el.childElementCount === 0 && el.tagName !== "STYLE" ? (el.textContent ?? "") : "",
+        el.getAttribute("aria-label") ?? "",
+      ]),
+    );
+  };
+  let ok = true;
+  for (const state of presets) {
+    const [expected, seen] = await Promise.all(pages.map((page) => textOf(page, state))) as [string[], string[]];
+    const at = expected.findIndex((text, i) => text !== seen[i]);
+    if (at < 0 && expected.length === seen.length) continue;
+    ok = false;
+    console.log(`FAILED  ${nameOf(state)}: “${expected[at]}” reads “${seen[at]}” in de-DE`);
+  }
+  if (ok) console.log(`ok      ${presets.length} presets read the same in de-DE`);
+  await Promise.all([usual.close(), other.close()]);
+  return ok;
+}
+
 async function runStates(browser: Browser, url: string, states: readonly State[]): Promise<StateResult[]> {
   const queue = [...states];
   const results: StateResult[] = [];
@@ -229,9 +259,10 @@ async function checkPresets(
 
   const url = await buildSandbox();
   const started = performance.now();
-  const [results, interactionsPass] = await Promise.all([
+  const [results, interactionsPass, localePasses] = await Promise.all([
     runStates(browser, url, states),
     checkInteractions(browser, url, widget),
+    checkLocale(browser, url, states.filter((s) => s.width === 480 && s.theme === "light" && s.host === "none")),
   ]);
   const seconds = Math.round((performance.now() - started) / 1000);
 
@@ -243,7 +274,7 @@ async function checkPresets(
   const current = results.flatMap((r) => toEntries(r.state, r.findings));
   console.log(`${results.length} states in ${seconds} s, ${current.length} findings, ${failures.length} failed`);
   // A state that never rendered has no findings, which is not the same as clean.
-  if (failures.length > 0 || !interactionsPass) return false;
+  if (failures.length > 0 || !interactionsPass || !localePasses) return false;
 
   if (updateBaseline) {
     writeFileSync(BASELINE_FILE, serialize([...known.filter((e) => !inRun(e)), ...current]));

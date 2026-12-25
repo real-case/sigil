@@ -58,20 +58,3 @@ export function cohortAverage(
     weighted,
   };
 }
-
-const PCT_FMT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
-
-/** 42.5 → "42.5%"; cohort cells are already percentages. */
-export function fmtPercent(value: number): string {
-  return `${PCT_FMT.format(value)}%`;
-}
-
-const SIZE_FMT = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
-/** 12 400 → "12.4K"; the size column is narrow. */
-export function fmtCohortSize(value: number): string {
-  return SIZE_FMT.format(value);
-}

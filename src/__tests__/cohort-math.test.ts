@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cohortAverage, fmtPercent } from "../widgets/heatmap/cohort-math.js";
+import { cohortAverage } from "../widgets/heatmap/cohort-math.js";
+import { fmtPercent } from "../widgets/shared/chart-text.js";
 import { scaleInk } from "../widgets/shared/color-scale.js";
 import { contrastRatio, mixOklab } from "../widgets/shared/color-audit.js";
 import { light, dark } from "../widgets/shared/theme.js";

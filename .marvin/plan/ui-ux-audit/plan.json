@@ -5,7 +5,7 @@
   "status": "approved",
   "version": "1.0",
   "created": "2026-12-24T11:58:43.196Z",
-  "updated": "2026-12-25T11:20:53.430Z",
+  "updated": "2026-12-25T11:24:33.985Z",
   "approved_at": "2026-12-24T12:44:50.442Z",
   "requirements": [
     {
@@ -502,7 +502,9 @@
           "serves": [
             "FR-8"
           ],
-          "links": {}
+          "links": {
+            "spec": "locale-rule"
+          }
         }
       ]
     },

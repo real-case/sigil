@@ -51,10 +51,13 @@ export function haloStyle(tokens: ChartDesignTokens) {
 }
 
 // ----- Number formatting -------------------------------------------------
-// en-US keeps rendering deterministic across hosts (and matches the design
-// comps); raw values still flow into CSV untouched.
+// The only place that formats numbers, always in en-US: one number then reads
+// the same in every widget and on every host, whatever the browser's language.
+// Raw values still flow into CSV untouched. `locale-rule.test.ts` holds this.
 
 const numberFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const preciseFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
+const percentFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const compactFmt = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 1,
@@ -62,6 +65,16 @@ const compactFmt = new Intl.NumberFormat("en-US", {
 
 export function fmtNumber(n: number): string {
   return Number.isFinite(n) ? numberFmt.format(n) : String(n);
+}
+
+/** A value the user gave, as given: up to four decimals. */
+export function fmtPrecise(n: number): string {
+  return Number.isFinite(n) ? preciseFmt.format(n) : String(n);
+}
+
+/** 42.5 → "42.5%", for a value that already is a percentage. */
+export function fmtPercent(n: number): string {
+  return `${percentFmt.format(n)}%`;
 }
 
 export function fmtCompact(n: number): string {
