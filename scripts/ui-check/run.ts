@@ -38,6 +38,10 @@ const THEMES = ["light", "dark"] as const;
  */
 const AXE_WIDTH = WIDTHS[0];
 const READY_TIMEOUT_MS = 10_000;
+const IDLE_SETTLE_MS = 200;
+const IDLE_SAMPLE_MS = 300;
+/** A loop does one a frame, about 18 in the sample. */
+const IDLE_MAX_LAYOUTS = 6;
 /** With a host that takes questions, marks join the tab order: counted at one width, in one theme. */
 const HOST_STATE = { width: 480, theme: "light", host: "accept" } as const;
 
@@ -116,6 +120,16 @@ async function checkFixtures(browser: Browser): Promise<boolean> {
   console.log(`${passed ? "ok  " : "FAIL"} ${"tab-stops".padEnd(16)} Tab stop that exists only with a host`);
   if (!passed) console.log(`       reported ${without} times without a host and ${withHost} times with one`);
 
+  const idleOn = async (script: string) => {
+    await page.goto("about:blank");
+    await page.setContent(fixturePage(`<p id="still">Still</p><script>${script}</script>`));
+    return isIdle(page);
+  };
+  const loop = "const el = document.getElementById('still'); new ResizeObserver(() => { el.style.width = el.offsetWidth + (Date.now() % 2 ? 1 : -1) + 'px'; }).observe(el);";
+  const idlePassed = !(await idleOn(loop)) && (await idleOn(""));
+  ok &&= idlePassed;
+  console.log(`${idlePassed ? "ok  " : "FAIL"} ${"idle".padEnd(16)} Layout that feeds itself`);
+
   await context.close();
   return ok;
 }
@@ -170,6 +184,42 @@ async function checkState(page: Page, url: string, state: State): Promise<StateR
   const findings = await inspect(page, widget === "dashboard", host === "none" && width === AXE_WIDTH);
   // The layout with a host is the one already checked without it.
   return { state, findings: host === "none" ? findings : findings.filter((f) => f.rule === "tab-stops") };
+}
+
+/** Whether a page has stopped working: a re-render loop never does, though it looks still. */
+async function isIdle(page: Page): Promise<boolean> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Performance.enable");
+  const layouts = async () => {
+    const { metrics } = await cdp.send("Performance.getMetrics");
+    return metrics.find((m) => m.name === "RecalcStyleCount")?.value ?? 0;
+  };
+  const before = await layouts();
+  await page.waitForTimeout(IDLE_SAMPLE_MS);
+  const after = await layouts();
+  await cdp.detach();
+  return after - before < IDLE_MAX_LAYOUTS;
+}
+
+/**
+ * Each widget comes to rest in a box with a fraction of a pixel, which a tile
+ * of a dashboard often is and a whole viewport never.
+ */
+async function checkIdle(browser: Browser, url: string, presets: readonly State[]): Promise<boolean> {
+  const context = await newContext(browser);
+  const page = await context.newPage();
+  let ok = true;
+  for (const state of presets) {
+    const problem = await openState(page, url, state);
+    await page.addStyleTag({ content: "#root { width: calc(100% - 0.4px); }" });
+    await page.waitForTimeout(IDLE_SETTLE_MS);
+    if (problem === null && (await isIdle(page))) continue;
+    ok = false;
+    console.log(`FAILED  ${nameOf(state)}: ${problem ?? "keeps rendering and never comes to rest"}`);
+  }
+  if (ok) console.log(`ok      ${presets.map((s) => s.widget).join(", ")}: at rest once drawn`);
+  await context.close();
+  return ok;
 }
 
 async function checkInteractions(browser: Browser, url: string, widget: string | undefined): Promise<boolean> {
@@ -259,10 +309,12 @@ async function checkPresets(
 
   const url = await buildSandbox();
   const started = performance.now();
-  const [results, interactionsPass, localePasses] = await Promise.all([
+  const usual = states.filter((s) => s.width === 480 && s.theme === "light" && s.host === "none");
+  const [results, interactionsPass, localePasses, idlePasses] = await Promise.all([
     runStates(browser, url, states),
     checkInteractions(browser, url, widget),
-    checkLocale(browser, url, states.filter((s) => s.width === 480 && s.theme === "light" && s.host === "none")),
+    checkLocale(browser, url, usual),
+    checkIdle(browser, url, usual.filter((s, i) => s.widget !== usual[i - 1]?.widget)),
   ]);
   const seconds = Math.round((performance.now() - started) / 1000);
 
@@ -274,7 +326,7 @@ async function checkPresets(
   const current = results.flatMap((r) => toEntries(r.state, r.findings));
   console.log(`${results.length} states in ${seconds} s, ${current.length} findings, ${failures.length} failed`);
   // A state that never rendered has no findings, which is not the same as clean.
-  if (failures.length > 0 || !interactionsPass || !localePasses) return false;
+  if (failures.length > 0 || !interactionsPass || !localePasses || !idlePasses) return false;
 
   if (updateBaseline) {
     writeFileSync(BASELINE_FILE, serialize([...known.filter((e) => !inRun(e)), ...current]));

@@ -9,7 +9,9 @@ export function useContainerWidth(ref: RefObject<HTMLElement | null>): number {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    setWidth(el.clientWidth);
+    // Only the first time: the observer reports fractions of a pixel, and taking
+    // turns with this rounded value would render for ever.
+    setWidth((known) => known || el.clientWidth);
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setWidth(entry.contentRect.width);
     });
